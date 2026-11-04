@@ -61,6 +61,15 @@
     "operator_arg": "rhokp-image"
   },
   {
+    "name": "lightspeed-hub",
+    "image": "registry.redhat.io/openshift-lightspeed/lightspeed-hub-rhel9-operator@sha256:a0e3f7ad4a3542e6bfcfe5061da20c22dcf42bc1f7559d49324c32bec867e14c",
+    "revision": "338658bf1759df2e1b2c6a608296bac0c7fe36b2",
+    "operator_arg": "hub-image",
+    "snapshot_component": "lightspeed-hub",
+    "konflux_prefix": "quay.io/redhat-user-workloads/crt-nshift-lightspeed-tenant/lightspeed-hub",
+    "stable_prefix": "registry.redhat.io/openshift-lightspeed/lightspeed-hub-rhel9-operator"
+  },
+  {
     "name": "lightspeed-agentic-operator",
     "image": "registry.redhat.io/openshift-lightspeed/lightspeed-agentic-rhel9-operator@sha256:368378b43a69758235eb52cdd48cd8a0caa859b3030af6c40b8184d474879e58",
     "revision": "5b5b7dea4400da18a48e55afd9a3b877831e0861",
