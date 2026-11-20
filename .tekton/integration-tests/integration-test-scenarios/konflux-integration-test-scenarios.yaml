@@ -1,10 +1,12 @@
 # IntegrationTestScenario resources for Konflux (appstudio.redhat.com/v1beta2).
 # Apply to your tenant namespace (e.g. crt-nshift-lightspeed-tenant). Each scenario points at the
-# per-minor pipeline file in this repo (stable pathInRepo for Konflux) and passes pipeline parameters.
+# shared pipeline files in this repo and passes the OpenShift minor as a pipeline parameter.
 #
-# Bundle builds: contexts name component_bundle, install-mode defaults to bundle on the Pipeline.
-# Operator image builds: *-direct scenarios use component_lightspeed-operator and install-mode direct
-# (same pathInRepo as the matching bundle scenario; IMG from lightspeed-operator in the snapshot).
+# Bundle scenarios use component_bundle and default to bundle install-mode;
+# *-direct scenarios use component_lightspeed-operator and direct install-mode.
+# Konflux contexts combine as OR alternatives. Do not add pull_request: it would
+# trigger these scenarios for unrelated components and block comment retests.
+# Push-event suppression belongs inside the pipeline, not in scenario contexts.
 #
 # Resolver paths are relative to repo root (leading slash optional; Konflux accepts both).
 ---
@@ -70,7 +72,7 @@ spec:
       - name: revision
         value: main
       - name: pathInRepo
-        value: .tekton/integration-tests/pipelines/lightspeed-operator-e2e-test-pipeline-416.yaml
+        value: .tekton/integration-tests/pipelines/lightspeed-operator-e2e-test-pipeline.yaml
 ---
 apiVersion: appstudio.redhat.com/v1beta2
 kind: IntegrationTestScenario
@@ -102,7 +104,7 @@ spec:
       - name: revision
         value: main
       - name: pathInRepo
-        value: .tekton/integration-tests/pipelines/lightspeed-operator-e2e-test-pipeline-417.yaml
+        value: .tekton/integration-tests/pipelines/lightspeed-operator-e2e-test-pipeline.yaml
 ---
 apiVersion: appstudio.redhat.com/v1beta2
 kind: IntegrationTestScenario
@@ -134,7 +136,7 @@ spec:
       - name: revision
         value: main
       - name: pathInRepo
-        value: .tekton/integration-tests/pipelines/lightspeed-operator-e2e-test-pipeline-418.yaml
+        value: .tekton/integration-tests/pipelines/lightspeed-operator-e2e-test-pipeline.yaml
 ---
 apiVersion: appstudio.redhat.com/v1beta2
 kind: IntegrationTestScenario
@@ -166,7 +168,39 @@ spec:
       - name: revision
         value: main
       - name: pathInRepo
-        value: .tekton/integration-tests/pipelines/lightspeed-operator-e2e-test-pipeline-419.yaml
+        value: .tekton/integration-tests/pipelines/lightspeed-operator-e2e-test-pipeline.yaml
+---
+apiVersion: appstudio.redhat.com/v1beta2
+kind: IntegrationTestScenario
+metadata:
+  name: operator-e2e-tests-423
+  namespace: crt-nshift-lightspeed-tenant
+  labels:
+    test.appstudio.openshift.io/optional: "true"
+spec:
+  application: ols
+  contexts:
+    - description: Operator bundle e2e on OCP 4.23
+      name: component_bundle
+  params:
+    - name: test-name
+      value: ols-e2e-tests-4.23
+    - name: namespace
+      value: openshift-lightspeed
+    - name: openshift-version-prefix
+      value: "4.23."
+    - name: artifact-oci-tag-prefix
+      value: ""
+  resolverRef:
+    resolver: git
+    resourceKind: pipeline
+    params:
+      - name: url
+        value: https://github.com/openshift/lightspeed-operator
+      - name: revision
+        value: main
+      - name: pathInRepo
+        value: .tekton/integration-tests/pipelines/lightspeed-operator-e2e-test-pipeline.yaml
 ---
 apiVersion: appstudio.redhat.com/v1beta2
 kind: IntegrationTestScenario
@@ -196,7 +230,7 @@ spec:
       - name: revision
         value: main
       - name: pathInRepo
-        value: .tekton/integration-tests/pipelines/lightspeed-operator-upgrade-e2e-test-pipeline-419.yaml
+        value: .tekton/integration-tests/pipelines/lightspeed-operator-upgrade-e2e-test-pipeline.yaml
 ---
 apiVersion: appstudio.redhat.com/v1beta2
 kind: IntegrationTestScenario
@@ -226,7 +260,7 @@ spec:
       - name: revision
         value: main
       - name: pathInRepo
-        value: .tekton/integration-tests/pipelines/lightspeed-operator-upgrade-e2e-test-pipeline-419.yaml
+        value: .tekton/integration-tests/pipelines/lightspeed-operator-upgrade-e2e-test-pipeline.yaml
 ---
 apiVersion: appstudio.redhat.com/v1beta2
 kind: IntegrationTestScenario
@@ -256,7 +290,7 @@ spec:
       - name: revision
         value: main
       - name: pathInRepo
-        value: .tekton/integration-tests/pipelines/lightspeed-operator-upgrade-e2e-test-pipeline-419.yaml
+        value: .tekton/integration-tests/pipelines/lightspeed-operator-upgrade-e2e-test-pipeline.yaml
 ---
 apiVersion: appstudio.redhat.com/v1beta2
 kind: IntegrationTestScenario
@@ -286,7 +320,7 @@ spec:
       - name: revision
         value: main
       - name: pathInRepo
-        value: .tekton/integration-tests/pipelines/lightspeed-operator-upgrade-e2e-test-pipeline-419.yaml
+        value: .tekton/integration-tests/pipelines/lightspeed-operator-upgrade-e2e-test-pipeline.yaml
 ---
 apiVersion: appstudio.redhat.com/v1beta2
 kind: IntegrationTestScenario
@@ -316,7 +350,37 @@ spec:
       - name: revision
         value: main
       - name: pathInRepo
-        value: .tekton/integration-tests/pipelines/lightspeed-operator-upgrade-e2e-test-pipeline-420.yaml
+        value: .tekton/integration-tests/pipelines/lightspeed-operator-upgrade-e2e-test-pipeline.yaml
+---
+apiVersion: appstudio.redhat.com/v1beta2
+kind: IntegrationTestScenario
+metadata:
+  name: operator-upgrade-e2e-tests-423
+  namespace: crt-nshift-lightspeed-tenant
+  labels:
+    test.appstudio.openshift.io/optional: "true"
+spec:
+  application: ols
+  contexts:
+    - description: Operator upgrade e2e on OCP 4.23
+      name: component_bundle
+  params:
+    - name: test-name
+      value: ols-upgrade-e2e-tests-4.23
+    - name: namespace
+      value: openshift-lightspeed
+    - name: openshift-version-prefix
+      value: "4.23."
+  resolverRef:
+    resolver: git
+    resourceKind: pipeline
+    params:
+      - name: url
+        value: https://github.com/openshift/lightspeed-operator
+      - name: revision
+        value: main
+      - name: pathInRepo
+        value: .tekton/integration-tests/pipelines/lightspeed-operator-upgrade-e2e-test-pipeline.yaml
 ---
 apiVersion: appstudio.redhat.com/v1beta2
 kind: IntegrationTestScenario
@@ -348,7 +412,7 @@ spec:
       - name: revision
         value: main
       - name: pathInRepo
-        value: .tekton/integration-tests/pipelines/lightspeed-service-integration-test-pipeline-4.16.yaml
+        value: .tekton/integration-tests/pipelines/lightspeed-service-integration-test-pipeline.yaml
 ---
 apiVersion: appstudio.redhat.com/v1beta2
 kind: IntegrationTestScenario
@@ -380,7 +444,7 @@ spec:
       - name: revision
         value: main
       - name: pathInRepo
-        value: .tekton/integration-tests/pipelines/lightspeed-service-integration-test-pipeline-4.17.yaml
+        value: .tekton/integration-tests/pipelines/lightspeed-service-integration-test-pipeline.yaml
 ---
 apiVersion: appstudio.redhat.com/v1beta2
 kind: IntegrationTestScenario
@@ -412,7 +476,7 @@ spec:
       - name: revision
         value: main
       - name: pathInRepo
-        value: .tekton/integration-tests/pipelines/lightspeed-service-integration-test-pipeline-4.18.yaml
+        value: .tekton/integration-tests/pipelines/lightspeed-service-integration-test-pipeline.yaml
 ---
 apiVersion: appstudio.redhat.com/v1beta2
 kind: IntegrationTestScenario
@@ -444,7 +508,7 @@ spec:
       - name: revision
         value: main
       - name: pathInRepo
-        value: .tekton/integration-tests/pipelines/lightspeed-service-integration-test-pipeline-4.19.yaml
+        value: .tekton/integration-tests/pipelines/lightspeed-service-integration-test-pipeline.yaml
 ---
 apiVersion: appstudio.redhat.com/v1beta2
 kind: IntegrationTestScenario
@@ -478,7 +542,7 @@ spec:
       - name: revision
         value: main
       - name: pathInRepo
-        value: .tekton/integration-tests/pipelines/lightspeed-operator-e2e-test-pipeline-416.yaml
+        value: .tekton/integration-tests/pipelines/lightspeed-operator-e2e-test-pipeline.yaml
 ---
 apiVersion: appstudio.redhat.com/v1beta2
 kind: IntegrationTestScenario
@@ -512,7 +576,7 @@ spec:
       - name: revision
         value: main
       - name: pathInRepo
-        value: .tekton/integration-tests/pipelines/lightspeed-operator-e2e-test-pipeline-417.yaml
+        value: .tekton/integration-tests/pipelines/lightspeed-operator-e2e-test-pipeline.yaml
 ---
 apiVersion: appstudio.redhat.com/v1beta2
 kind: IntegrationTestScenario
@@ -546,7 +610,7 @@ spec:
       - name: revision
         value: main
       - name: pathInRepo
-        value: .tekton/integration-tests/pipelines/lightspeed-operator-e2e-test-pipeline-418.yaml
+        value: .tekton/integration-tests/pipelines/lightspeed-operator-e2e-test-pipeline.yaml
 ---
 apiVersion: appstudio.redhat.com/v1beta2
 kind: IntegrationTestScenario
@@ -580,7 +644,7 @@ spec:
       - name: revision
         value: main
       - name: pathInRepo
-        value: .tekton/integration-tests/pipelines/lightspeed-operator-e2e-test-pipeline-419.yaml
+        value: .tekton/integration-tests/pipelines/lightspeed-operator-e2e-test-pipeline.yaml
 ---
 apiVersion: appstudio.redhat.com/v1beta2
 kind: IntegrationTestScenario
@@ -614,7 +678,7 @@ spec:
       - name: revision
         value: main
       - name: pathInRepo
-        value: .tekton/integration-tests/pipelines/lightspeed-service-integration-test-pipeline-4.16.yaml
+        value: .tekton/integration-tests/pipelines/lightspeed-service-integration-test-pipeline.yaml
 ---
 apiVersion: appstudio.redhat.com/v1beta2
 kind: IntegrationTestScenario
@@ -648,7 +712,7 @@ spec:
       - name: revision
         value: main
       - name: pathInRepo
-        value: .tekton/integration-tests/pipelines/lightspeed-service-integration-test-pipeline-4.17.yaml
+        value: .tekton/integration-tests/pipelines/lightspeed-service-integration-test-pipeline.yaml
 ---
 apiVersion: appstudio.redhat.com/v1beta2
 kind: IntegrationTestScenario
@@ -682,7 +746,7 @@ spec:
       - name: revision
         value: main
       - name: pathInRepo
-        value: .tekton/integration-tests/pipelines/lightspeed-service-integration-test-pipeline-4.18.yaml
+        value: .tekton/integration-tests/pipelines/lightspeed-service-integration-test-pipeline.yaml
 ---
 apiVersion: appstudio.redhat.com/v1beta2
 kind: IntegrationTestScenario
@@ -716,4 +780,4 @@ spec:
       - name: revision
         value: main
       - name: pathInRepo
-        value: .tekton/integration-tests/pipelines/lightspeed-service-integration-test-pipeline-4.19.yaml
+        value: .tekton/integration-tests/pipelines/lightspeed-service-integration-test-pipeline.yaml
