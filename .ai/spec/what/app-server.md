@@ -46,6 +46,7 @@ The App Server is the backend deployment for OpenShift Lightspeed. It runs the l
 ### RBAC
 22. The app-server service account (`lightspeed-app-server`) is granted SubjectAccessReview and TokenReview permissions for user authorization.
 23. The app-server service account continues to read the cluster version and telemetry pull secret for its existing exporter behavior, which is unchanged. The OTel exporter uses separate RBAC: ClusterRole `lightspeed-otel-dataverse-exporter` with its existing ClusterRoleBinding for cluster-version `get`, plus ClusterRole `lightspeed-otel-dataverse-exporter-pull-secret` with same-name RoleBinding in `openshift-config` for the named Secret read; both bindings target the Collector service account in the operator namespace, and the RoleBinding scopes that Secret access to `openshift-config`. It does not reuse the app-server role.
+   - [PLANNED: OLS-4493] The same RBAC serves the in-Collector `dataverse` exporter, which reads the pull secret and cluster version from the Collector container.
 
 ### Change Detection
 24. Deployment updates are triggered when: the deployment spec changes, the config ConfigMap resource version changes, or the proxy CA certificate hash changes.
