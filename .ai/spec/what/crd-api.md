@@ -251,6 +251,10 @@ Field | JSON key | Go type | Required
 
 31. `spec.ols.mcpKubeServerConfig.timeout` -- `int`. Default: `60`. Minimum=5. Timeout in seconds for the built-in MCP Kubernetes server.
 
+31a. [PLANNED: OLS-4973] `spec.ols.mcpKubeServerConfig.prometheusURL` -- optional HTTPS URL for Prometheus queries. When omitted, the MCP server uses the in-cluster Thanos Querier.
+31b. [PLANNED: OLS-4973] `spec.ols.mcpKubeServerConfig.alertmanagerURL` -- optional HTTPS URL for Alertmanager requests. When omitted, the MCP server uses the in-cluster Alertmanager.
+31c. The two overrides are independent. Removing one restores only that endpoint's default; existing OLSConfig resources require no migration. See [MCP operand rules 29–32](ocpmcp.md#metrics-endpoint-overrides-planned-ols-4973).
+
 #### Proxy Configuration (spec.ols.proxyConfig)
 
 32. `spec.ols.proxyConfig.proxyURL` -- `string`, optional. Pattern: `^https?://.*$`. If unset, cluster-wide proxy is used via `https_proxy` env var.

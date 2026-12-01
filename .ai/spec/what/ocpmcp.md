@@ -103,9 +103,17 @@ Operator tests cover default TOML, security regressions, idempotence, and intros
 3. The `openshift-mcp-server` image is shipped by the OCP MCP team from `registry.redhat.io/openshift-mcp/openshift-mcp-server-rhel9`. OLS does not build or release this image. Digest/tag updates track the OCP MCP team's releases; bump `related_images.json` and regenerate the bundle when a new release is available.
 4. Agentic/sandbox reuse of the MCP Service URL is published in the handoff ConfigMap; the MCP client CA Secret is owned by appserver when introspection is enabled — see `agentic-sandbox-profile.md`. Optional auto-injection into agent runs remains deferred (OLS-3594).
 
+### Metrics endpoint overrides [PLANNED: OLS-4973]
+
+29. Administrators can independently override the Prometheus and Alertmanager URLs through two optional, typed OLSConfig fields. Only HTTPS URLs are accepted. Omitting or removing either field retains or restores that endpoint's in-cluster default from rule 17 without changing the other endpoint.
+30. The operator reconciles the effective URLs into `openshift-mcp-server-config` as `prometheus_url` and `alertmanager_url`. Overrides persist across reconciliation and restarts. With neither override set, the generated TOML and rollout behavior are unchanged.
+31. Only the destinations change. Requests still use the caller's bearer token and the MCP server's existing TLS trust. The overrides grant no new permissions, add no custom CA or insecure TLS option, and do not change guardrails, other toolsets, or the alerts adapter.
+32. Product documentation must recommend the HTTPS in-cluster Services on an ACM hub: `https://rbac-query-proxy.open-cluster-management-observability.svc:8443` for Prometheus and `https://alertmanager.open-cluster-management-observability.svc:9095` for Alertmanager. Configuration is explicit; the operator does not detect ACM. ACM scopes PromQL queries to the caller's access; authorized Alertmanager callers can see fleet-wide alerts.
+
 ## Planned Changes
 
 | Ticket | Summary |
 |---|---|
+| [OLS-4973](https://redhat.atlassian.net/browse/OLS-4973) | Independent HTTPS endpoint overrides for the metrics toolset (rules 29–32). |
 | [OLS-4391](https://redhat.atlassian.net/browse/OLS-4391) | NetObserv defaults and OCP MCP server compatibility filtering (rules 21–28); rationale in [decision 0001](../decisions/0001-netobserv-api-presence-gating.md). |
 | OLS-3594 | Deferred optional agentic auto-injection. |
