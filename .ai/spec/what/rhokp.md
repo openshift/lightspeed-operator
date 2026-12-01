@@ -6,17 +6,18 @@ Standalone HTTPS RHOKP operand managed by the `rhokp` package ([OLS-3697](https:
 
 ```
 lightspeed-service (app-server)
-  └─ HTTPS Solr client
-       url: https://lightspeed-rhokp.<ns>.svc:8443/solr/portal-rag/hybrid-search
-       trust: /etc/certs/rhokp-ca/service-ca.crt  (extra_ca, from Secret lightspeed-agentic-rhokp-ca)
+  └─ HTTPS MCP client                        (OLS-4714)
+       url: https://lightspeed-rhokp.<ns>.svc:8443/mcp
+       trust: /etc/certs/rhokp-ca/service-ca.crt  (extra_ca, from Secret lightspeed-rhokp-client-ca)
             │
             ▼
 lightspeed-rhokp Deployment + ClusterIP Service (:8443)
+  ├─ MCP server (image entrypoint runs /usr/local/bin/mel) fronting the Solr corpus
   ├─ service-ca serving cert Secret  lightspeed-rhokp-tls
   └─ NetworkPolicy                   lightspeed-rhokp
 ```
 
-Gated by `!spec.ols.byokRAGOnly` (default: OKP enabled). When `byokRAGOnly` is true, the operator removes managed RHOKP resources and omits `solr_hybrid` config.
+Gated by `!spec.ols.byokRAGOnly` (default: OKP enabled). When `byokRAGOnly` is true, the operator removes managed RHOKP resources and omits `openshift_docs_mcp` config.
 
 ## Behavioral Rules
 
@@ -25,7 +26,7 @@ Gated by `!spec.ols.byokRAGOnly` (default: OKP enabled). When `byokRAGOnly` is t
 2. When true, Phase 1 calls `rhokp.Remove()`; Phase 2 skips deployment reconciliation. The status condition `RHOKPReady=False, Reason=Disabled` is emitted to signal that RHOKP is intentionally off.
 
 ### Phase 1 Resources
-3. NetworkPolicy `lightspeed-rhokp` — allows TCP `:8443` ingress from any pod in the operator namespace (including app-server and sandbox clients) and from cluster Prometheus pods in `openshift-monitoring`. The Prometheus peer requires both the namespace label `kubernetes.io/metadata.name: openshift-monitoring` and pod labels `app.kubernetes.io/name: prometheus` and `prometheus: k8s` (OLS-3943); it does not allow every pod in the monitoring namespace. This ingress policy remains ingress-only. A separate `lightspeed-rhokp-egress` policy selects the same pods and denies pod-initiated egress. Both policies are removed when `byokRAGOnly` disables RHOKP. Client trust is provided by the appserver-owned Secret `lightspeed-agentic-rhokp-ca`, not an inject-cabundle ConfigMap — see rule 16 and `agentic-sandbox-profile.md`.
+3. NetworkPolicy `lightspeed-rhokp` — allows TCP `:8443` ingress from any pod in the operator namespace (including app-server and sandbox clients) and from cluster Prometheus pods in `openshift-monitoring`. The Prometheus peer requires both the namespace label `kubernetes.io/metadata.name: openshift-monitoring` and pod labels `app.kubernetes.io/name: prometheus` and `prometheus: k8s` (OLS-3943); it does not allow every pod in the monitoring namespace. This ingress policy remains ingress-only. A separate `lightspeed-rhokp-egress` policy selects the same pods and denies pod-initiated egress. Both policies are removed when `byokRAGOnly` disables RHOKP. Client trust is provided by the appserver-owned Secret `lightspeed-rhokp-client-ca`, not an inject-cabundle ConfigMap — see rule 16 and `agentic-sandbox-profile.md`.
 
 ### Phase 2 Resources
 5. Service `lightspeed-rhokp` — ClusterIP, port `https` `:8443`, serving-cert annotation → Secret `lightspeed-rhokp-tls`.
@@ -42,8 +43,8 @@ Gated by `!spec.ols.byokRAGOnly` (default: OKP enabled). When `byokRAGOnly` is t
 14. Resource defaults: 2 CPU, 2 GiB memory requests (no limits), per OpenShift resource conventions.
 
 ### App-server Integration
-15. `olsconfig.yaml` `solr_hybrid.solr_http_base` is set to `https://lightspeed-rhokp.<namespace>.svc:8443` (replaces former `http://localhost:9080`).
-16. App-server mounts Secret `lightspeed-agentic-rhokp-ca` at `/etc/certs/rhokp-ca/` and adds `service-ca.crt` to `extra_ca`. See `tls.md`.
+15. `olsconfig.yaml` `openshift_docs_mcp.url` is set to `https://lightspeed-rhokp.<namespace>.svc:8443/mcp` with `max_results: 5` (OLS-4714; replaces the former `solr_hybrid` block).
+16. App-server mounts Secret `lightspeed-rhokp-client-ca` at `/etc/certs/rhokp-ca/` and adds `service-ca.crt` to `extra_ca`. See `tls.md`. (The separate `lightspeed-agentic-rhokp-ca` Secret feeds the agentic handoff, not the app-server trust path.)
 17. Client CA Secrets for RHOKP are refreshed via the table-driven `RefreshClientCASecrets` in `RestartAppServer`. No hash annotation is stored on the app-server Deployment.
 
 ### Monitoring
@@ -64,7 +65,7 @@ Gated by `!spec.ols.byokRAGOnly` (default: OKP enabled). When `byokRAGOnly` is t
 
 | Field path | Description |
 |---|---|
-| `spec.ols.byokRAGOnly` | When true, disable OKP: no standalone RHOKP, no `solr_hybrid` config |
+| `spec.ols.byokRAGOnly` | When true, disable OKP: no standalone RHOKP, no `openshift_docs_mcp` config |
 | `spec.ols.deployment.rhokp` | Standalone RHOKP `Config` (replicas, resources, tolerations, nodeSelector) |
 | `--rhokp-image` | RHOKP container image override |
 
