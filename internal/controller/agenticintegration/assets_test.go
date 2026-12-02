@@ -137,7 +137,7 @@ var _ = Describe("Agentic integration assets", func() {
 		Expect(cm.Name).To(Equal(utils.AgenticConfigurationConfigMapName))
 		Expect(cm.Labels).To(Equal(labels))
 		Expect(cm.Data[utils.AgenticConfigurationSandboxModeKey]).To(Equal(string(olsv1alpha1.SandboxModeBarePod)))
-		Expect(cm.Data[utils.AgenticConfigurationOtelCASecretKey]).To(Equal(utils.AgenticOtelCASecretName))
+		Expect(cm.Data[utils.AgenticConfigurationOtelCASecretKey]).To(Equal(utils.AppOtelCASecretName))
 		resolvedTLSProfile, tlsProfileErr := utiltls.ResolveTLSProfile(testReconcilerInstance, testCR.Spec.OLSConfig.TLSSecurityProfile)
 		Expect(tlsProfileErr).NotTo(HaveOccurred())
 		Expect(cm.Data[utils.AgenticConfigurationTLSProfileKey]).To(Equal(resolvedTLSProfile.ProfileType))
@@ -152,7 +152,7 @@ var _ = Describe("Agentic integration assets", func() {
 		Expect(cm.Data[utils.AgenticConfigurationRHOKPEndpointKey]).To(Equal(
 			utils.RHOKPMCPURL(utils.OLSNamespaceDefault),
 		))
-		Expect(cm.Data[utils.AgenticConfigurationRHOKPCASecretKey]).To(Equal(utils.AgenticRHOKPCASecretName))
+		Expect(cm.Data[utils.AgenticConfigurationRHOKPCASecretKey]).To(Equal(utils.AppRHOKPCASecretName))
 
 		var podSpec corev1.PodSpec
 		Expect(json.Unmarshal([]byte(cm.Data[utils.AgenticConfigurationSandboxPodSpecKey]), &podSpec)).To(Succeed())
@@ -174,12 +174,12 @@ var _ = Describe("Agentic integration assets", func() {
 		Expect(cm.Data[utils.AgenticConfigurationMCPEndpointKey]).To(Equal(
 			utils.OpenShiftMCPServerServiceURL(utils.OLSNamespaceDefault),
 		))
-		Expect(cm.Data[utils.AgenticConfigurationMCPCASecretKey]).To(Equal(utils.AgenticMCPCASecretName))
+		Expect(cm.Data[utils.AgenticConfigurationMCPCASecretKey]).To(Equal(utils.AppMCPCASecretName))
 		// RHOKP also present (byokRAGOnly defaults to false)
 		Expect(cm.Data[utils.AgenticConfigurationRHOKPEndpointKey]).To(Equal(
 			utils.RHOKPMCPURL(utils.OLSNamespaceDefault),
 		))
-		Expect(cm.Data[utils.AgenticConfigurationRHOKPCASecretKey]).To(Equal(utils.AgenticRHOKPCASecretName))
+		Expect(cm.Data[utils.AgenticConfigurationRHOKPCASecretKey]).To(Equal(utils.AppRHOKPCASecretName))
 	})
 
 	It("should omit RHOKP keys when byokRAGOnly is true", func() {

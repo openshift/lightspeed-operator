@@ -136,7 +136,7 @@ func ensureHandoffCreatePrerequisites(introspectionEnabled bool) {
 	Expect(client.IgnoreAlreadyExists(k8sClient.Create(ctx, otelSvc))).NotTo(HaveOccurred())
 
 	otelCA := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: utils.AgenticOtelCASecretName, Namespace: ns},
+		ObjectMeta: metav1.ObjectMeta{Name: utils.AppOtelCASecretName, Namespace: ns},
 		Type:       corev1.SecretTypeOpaque,
 		Data:       map[string][]byte{utils.AgenticOtelCASecretDataKey: []byte(utils.TestCACert)},
 	}
@@ -156,7 +156,7 @@ func ensureHandoffCreatePrerequisites(introspectionEnabled bool) {
 	Expect(client.IgnoreAlreadyExists(k8sClient.Create(ctx, mcpSvc))).NotTo(HaveOccurred())
 
 	mcpCA := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: utils.AgenticMCPCASecretName, Namespace: ns},
+		ObjectMeta: metav1.ObjectMeta{Name: utils.AppMCPCASecretName, Namespace: ns},
 		Type:       corev1.SecretTypeOpaque,
 		Data:       map[string][]byte{utils.AgenticMCPCASecretDataKey: []byte(utils.TestCACert)},
 	}

@@ -47,7 +47,7 @@ GenerateOLSDeployment(r, cr)
   18. Set owner reference to OLSConfig CR
   19. Conditionally add the app-server Dataverse exporter sidecar (`lightspeed-to-dataverse-exporter`)
   20. When `!byokRAGOnly`, mount the RHOKP client CA Secret `lightspeed-rhokp-client-ca` at `/etc/certs/rhokp-ca/` (added to `extra_ca`). RHOKP itself runs as a standalone Deployment (`internal/controller/rhokp/`, HTTPS `:8443`), not an app-server sidecar — see `rhokp.md`.
-  21. When introspection is enabled, mount MCP client CA Secret `lightspeed-agentic-mcp-ca` (no MCP sidecar; standalone operand).
+  21. When introspection is enabled, mount MCP client CA Secret `lightspeed-mcp-client-ca` (no MCP sidecar; standalone operand).
 ```
 
 

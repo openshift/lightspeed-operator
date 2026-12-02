@@ -113,7 +113,7 @@ var _ = Describe("Agentic integration reconciler", Ordered, func() {
 			expectOwnedByOLSConfig(cm)
 			Expect(cm.Data[utils.AgenticConfigurationSandboxModeKey]).To(Equal(string(olsv1alpha1.SandboxModeBarePod)))
 			Expect(cm.Data).To(HaveKey(utils.AgenticConfigurationSandboxPodSpecKey))
-			Expect(cm.Data[utils.AgenticConfigurationOtelCASecretKey]).To(Equal(utils.AgenticOtelCASecretName))
+			Expect(cm.Data[utils.AgenticConfigurationOtelCASecretKey]).To(Equal(utils.AppOtelCASecretName))
 			Expect(cm.Data).NotTo(HaveKey(utils.AgenticConfigurationMCPEndpointKey))
 		})
 
@@ -197,7 +197,7 @@ var _ = Describe("Agentic integration reconciler", Ordered, func() {
 			}, cm)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(cm.Data).To(HaveKey(utils.AgenticConfigurationMCPEndpointKey))
-			Expect(cm.Data[utils.AgenticConfigurationMCPCASecretKey]).To(Equal(utils.AgenticMCPCASecretName))
+			Expect(cm.Data[utils.AgenticConfigurationMCPCASecretKey]).To(Equal(utils.AppMCPCASecretName))
 		})
 
 		It("should omit MCP keys when introspection is disabled", func() {

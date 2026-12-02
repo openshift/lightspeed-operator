@@ -44,7 +44,7 @@ Gated by `!spec.ols.byokRAGOnly` (default: OKP enabled). When `byokRAGOnly` is t
 
 ### App-server Integration
 15. `olsconfig.yaml` `openshift_docs_mcp.url` is set to `https://lightspeed-rhokp.<namespace>.svc:8443/mcp` with `max_results: 5` (OLS-4714; replaces the former `solr_hybrid` block).
-16. App-server mounts Secret `lightspeed-rhokp-client-ca` at `/etc/certs/rhokp-ca/` and adds `service-ca.crt` to `extra_ca`. See `tls.md`. (The separate `lightspeed-agentic-rhokp-ca` Secret feeds the agentic handoff, not the app-server trust path.)
+16. App-server mounts Secret `lightspeed-rhokp-client-ca` at `/etc/certs/rhokp-ca/` and adds `service-ca.crt` to `extra_ca`. See `tls.md`. The handoff ConfigMap references the same Secret.
 17. Client CA Secrets for RHOKP are refreshed via the table-driven `RefreshClientCASecrets` in `RestartAppServer`. No hash annotation is stored on the app-server Deployment.
 
 ### Monitoring

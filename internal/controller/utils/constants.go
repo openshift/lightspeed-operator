@@ -692,7 +692,7 @@ ssl_ca_file = '/etc/certs/cm-olspostgresca/service-ca.crt'
 	// MCPHeadersMountRoot is the directory hosting MCP headers in the container
 	MCPHeadersMountRoot = "/etc/mcp/headers"
 	// LegacyOpenShiftMCPServerCAConfigMapName is the pre-handoff MCP inject-cabundle ConfigMap.
-	// Deleted once on upgrade; client trust moved to Secret lightspeed-agentic-mcp-ca.
+	// Deleted once on upgrade; client trust uses Secret lightspeed-mcp-client-ca.
 	LegacyOpenShiftMCPServerCAConfigMapName = "openshift-mcp-server-ca"
 	// OpenShiftMCPServerConfigCmName is the name of the ConfigMap for openshift-mcp-server configuration
 	OpenShiftMCPServerConfigCmName = "openshift-mcp-server-config"
