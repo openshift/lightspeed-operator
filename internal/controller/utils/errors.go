@@ -260,6 +260,11 @@ const (
 	ErrGetRHOKPTLSSecret                    = "failed to get RHOKP TLS secret" // #nosec G101
 	ErrGenerateRHOKPServiceMonitor          = "failed to generate RHOKP ServiceMonitor"
 	ErrSetRHOKPServiceMonitorOwnerReference = "failed to set RHOKP ServiceMonitor owner reference"
+	ErrGenerateRHOKPIpv6ListenConfigMap     = "failed to generate RHOKP IPv6 listen ConfigMap"
+	ErrCreateRHOKPIpv6ListenConfigMap       = "failed to create RHOKP IPv6 listen ConfigMap"
+	ErrGetRHOKPIpv6ListenConfigMap          = "failed to get RHOKP IPv6 listen ConfigMap"
+	ErrUpdateRHOKPIpv6ListenConfigMap       = "failed to update RHOKP IPv6 listen ConfigMap"
+	ErrSetRHOKPIpv6ListenConfigMapOwnerRef  = "failed to set RHOKP IPv6 listen ConfigMap owner reference"
 
 	// Cleanup error constants for conditional operand removal.
 	ErrRemoveOpenShiftMCPServerResources = "failed to remove openshift-mcp-server resources"

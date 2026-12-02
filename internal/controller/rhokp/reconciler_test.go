@@ -1,6 +1,8 @@
 package rhokp
 
 import (
+	"path"
+
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	olsv1alpha1 "github.com/openshift/lightspeed-operator/api/v1alpha1"
@@ -231,6 +233,78 @@ var _ = Describe("RHOKP reconciler", Ordered, func() {
 			Expect(solrVolume).NotTo(BeNil())
 			Expect(solrVolume.EmptyDir).NotTo(BeNil())
 			Expect(solrVolume.EmptyDir.SizeLimit.String()).To(Equal(utils.RHOKPSolrDataSizeLimitDefault))
+		})
+
+		It("should create the RHOKP IPv6 listen ConfigMap and mount it into httpd conf.d", func() {
+			cm := &corev1.ConfigMap{}
+			err := k8sClient.Get(ctx, types.NamespacedName{
+				Name: utils.RHOKPIpv6ListenConfigMapName, Namespace: utils.OLSNamespaceDefault,
+			}, cm)
+			Expect(err).NotTo(HaveOccurred())
+			expectOwnedByOLSConfig(cm)
+			Expect(cm.Data).To(HaveKeyWithValue(
+				utils.RHOKPIpv6ListenConfigMapKey, "Listen [::]:8443 https\n",
+			))
+
+			dep := &appsv1.Deployment{}
+			err = k8sClient.Get(ctx, types.NamespacedName{
+				Name: utils.RHOKPDeploymentName, Namespace: utils.OLSNamespaceDefault,
+			}, dep)
+			Expect(err).NotTo(HaveOccurred())
+
+			container := dep.Spec.Template.Spec.Containers[0]
+			var mount *corev1.VolumeMount
+			for i := range container.VolumeMounts {
+				if container.VolumeMounts[i].Name == utils.RHOKPIpv6ListenVolumeName {
+					mount = &container.VolumeMounts[i]
+					break
+				}
+			}
+			Expect(mount).NotTo(BeNil())
+			Expect(mount.MountPath).To(Equal(
+				path.Join(utils.RHOKPHttpdConfDPath, utils.RHOKPIpv6ListenConfigMapKey),
+			))
+			Expect(mount.SubPath).To(Equal(utils.RHOKPIpv6ListenConfigMapKey))
+
+			var volume *corev1.Volume
+			for i := range dep.Spec.Template.Spec.Volumes {
+				if dep.Spec.Template.Spec.Volumes[i].Name == utils.RHOKPIpv6ListenVolumeName {
+					volume = &dep.Spec.Template.Spec.Volumes[i]
+					break
+				}
+			}
+			Expect(volume).NotTo(BeNil())
+			Expect(volume.ConfigMap.Name).To(Equal(utils.RHOKPIpv6ListenConfigMapName))
+		})
+
+		It("should roll the pod template after a listener config repair and then converge", func() {
+			cmKey := types.NamespacedName{Name: utils.RHOKPIpv6ListenConfigMapName, Namespace: utils.OLSNamespaceDefault}
+			depKey := types.NamespacedName{Name: utils.RHOKPDeploymentName, Namespace: utils.OLSNamespaceDefault}
+			dep := &appsv1.Deployment{}
+			Expect(k8sClient.Get(ctx, depKey, dep)).To(Succeed())
+			before := dep.Spec.Template.DeepCopy()
+			cm := &corev1.ConfigMap{}
+			Expect(k8sClient.Get(ctx, cmKey, cm)).To(Succeed())
+			cm.Data[utils.RHOKPIpv6ListenConfigMapKey] = "# stale listener"
+			cm.BinaryData = map[string][]byte{"extra": []byte("drift")}
+			Expect(k8sClient.Update(ctx, cm)).To(Succeed())
+
+			Expect(ReconcileResources(testReconcilerInstance, ctx, testCR)).To(Succeed())
+			Expect(k8sClient.Get(ctx, cmKey, cm)).To(Succeed())
+			Expect(cm.Data[utils.RHOKPIpv6ListenConfigMapKey]).To(Equal("Listen [::]:8443 https\n"))
+			Expect(cm.BinaryData).To(BeEmpty())
+			repairedRV := cm.ResourceVersion
+			Expect(ReconcileDeployment(testReconcilerInstance, ctx, testCR)).To(Succeed())
+			Expect(k8sClient.Get(ctx, depKey, dep)).To(Succeed())
+			Expect(dep.Spec.Template).NotTo(Equal(*before))
+			depRV := dep.ResourceVersion
+
+			Expect(ReconcileResources(testReconcilerInstance, ctx, testCR)).To(Succeed())
+			Expect(ReconcileDeployment(testReconcilerInstance, ctx, testCR)).To(Succeed())
+			Expect(k8sClient.Get(ctx, cmKey, cm)).To(Succeed())
+			Expect(cm.ResourceVersion).To(Equal(repairedRV))
+			Expect(k8sClient.Get(ctx, depKey, dep)).To(Succeed())
+			Expect(dep.ResourceVersion).To(Equal(depRV))
 		})
 
 		It("should skip Deployment update when spec and versions are unchanged", func() {

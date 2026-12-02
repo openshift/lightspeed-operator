@@ -27,6 +27,7 @@ Gated by `!spec.ols.byokRAGOnly` (default: OKP enabled). When `byokRAGOnly` is t
 
 ### Phase 1 Resources
 3. NetworkPolicy `lightspeed-rhokp` — allows TCP `:8443` ingress from any pod in the operator namespace (including app-server and sandbox clients) and from cluster Prometheus pods in `openshift-monitoring`. The Prometheus peer requires both the namespace label `kubernetes.io/metadata.name: openshift-monitoring` and pod labels `app.kubernetes.io/name: prometheus` and `prometheus: k8s` (OLS-3943); it does not allow every pod in the monitoring namespace. This ingress policy remains ingress-only. A separate `lightspeed-rhokp-egress` policy selects the same pods and denies pod-initiated egress. Both policies are removed when `byokRAGOnly` disables RHOKP. Client trust is provided by the appserver-owned Secret `lightspeed-rhokp-client-ca`, not an inject-cabundle ConfigMap — see rule 16 and `agentic-sandbox-profile.md`.
+4. ConfigMap `lightspeed-rhokp-ipv6-listen` (OLS-4834) — single key `00-ipv6-listen.conf` containing `Listen [::]:8443 https`. The RHOKP image hardcodes `Listen 0.0.0.0:8443 https` in `/etc/httpd/conf.d/ssl.conf`, an IPv4-only bind that makes the TLS port unreachable on single-stack IPv6 clusters. The ConfigMap is mounted (subPath) as `/etc/httpd/conf.d/00-ipv6-listen.conf` in the Deployment, so httpd binds a dual-stack listener instead; verified against the pinned image (`httpd -t` OK, both `[::1]:8443` and `127.0.0.1:8443` serve 200). Solr (`:8983`) binds IPv4-mapped loopback and the exec probes use `127.0.0.1`, so probes pass on IPv6-only clusters without changes. Removed with the other RHOKP resources when `byokRAGOnly` disables RHOKP.
 
 ### Phase 2 Resources
 5. Service `lightspeed-rhokp` — ClusterIP, port `https` `:8443`, serving-cert annotation → Secret `lightspeed-rhokp-tls`.
@@ -56,10 +57,10 @@ Gated by `!spec.ols.byokRAGOnly` (default: OKP enabled). When `byokRAGOnly` is t
 ### Watching and Restarts
 20. Secret `lightspeed-rhokp-tls` is watched via the operator's watcher infrastructure (same pattern as `openshift-mcp-server-tls`).
 21. On TLS Secret data change, the watcher restarts `lightspeed-rhokp`, `lightspeed-app-server` (app-server), and touches the `lightspeed-agentic-configuration` ConfigMap.
-22. RHOKP Deployment tracks TLS Secret ResourceVersion and rolls when it changes.
+22. RHOKP Deployment tracks the TLS Secret and listener ConfigMap resource versions and rolls when either changes, so Apache receives the current subPath-mounted file.
 
 ### Finalizer
-23. On CR deletion, `rhokp.Remove()` deletes Deployment, Service, NetworkPolicy, TLS Secret (`lightspeed-rhokp-tls`), and ServiceMonitor (`lightspeed-rhokp-monitor`) before owned-resource sweep.
+23. On CR deletion, `rhokp.Remove()` deletes Deployment, Service, NetworkPolicy (both ingress and egress), TLS Secret (`lightspeed-rhokp-tls`), IPv6 listen ConfigMap (`lightspeed-rhokp-ipv6-listen`), and ServiceMonitor (`lightspeed-rhokp-monitor`) before owned-resource sweep.
 
 ## Configuration Surface
 

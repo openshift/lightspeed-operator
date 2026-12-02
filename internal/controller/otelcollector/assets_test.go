@@ -23,6 +23,19 @@ type collectorExporterTLSForTest struct {
 	IncludeSystemCACertsPool bool   `json:"include_system_ca_certs_pool"`
 }
 
+type collectorOtlpProtocolsForTest struct {
+	GRPC struct {
+		Endpoint string `json:"endpoint"`
+	} `json:"grpc"`
+	HTTP struct {
+		Endpoint string `json:"endpoint"`
+	} `json:"http"`
+}
+
+type collectorReceiverForTest struct {
+	Protocols collectorOtlpProtocolsForTest `json:"protocols"`
+}
+
 type collectorExporterRotationForTest struct {
 	MaxMegabytes int `json:"max_megabytes"`
 	MaxBackups   int `json:"max_backups"`
@@ -73,6 +86,7 @@ type collectorPipelineForTest struct {
 }
 
 type collectorConfigForTest struct {
+	Receivers  map[string]collectorReceiverForTest  `json:"receivers"`
 	Exporters  map[string]collectorExporterForTest  `json:"exporters"`
 	Connectors map[string]collectorConnectorForTest `json:"connectors"`
 	Service    struct {
@@ -107,13 +121,20 @@ var _ = Describe("OTEL Collector assets", func() {
 		Expect(configYAML).To(ContainSubstring(fmt.Sprintf("max_recv_msg_size_mib: %d", utils.OtelCollectorGRPCMaxRecvMsgSizeMiB)))
 		Expect(configYAML).To(ContainSubstring(fmt.Sprintf("max_request_body_size: %d", utils.OtelCollectorHTTPMaxRequestBodySize)))
 		Expect(configYAML).To(ContainSubstring(utils.OtelCollectorHTTPSMetricsExtension + ":"))
+		decoded := decodeCollectorConfigForTest(configYAML)
+		Expect(decoded.Receivers["otlp"].Protocols.GRPC.Endpoint).To(Equal("[::]:4317"))
+		Expect(decoded.Receivers["otlp"].Protocols.HTTP.Endpoint).To(Equal("[::]:4318"))
+		Expect(configYAML).To(ContainSubstring(fmt.Sprintf("[::]:%d", utils.OtelCollectorHealthCheckPort)))
+		Expect(configYAML).To(ContainSubstring(fmt.Sprintf("[::]:%d", utils.OtelCollectorAdminPort)))
+		Expect(configYAML).To(ContainSubstring(fmt.Sprintf("[::]:%d", utils.OtelCollectorMetricsPort)))
+		Expect(configYAML).NotTo(ContainSubstring("0.0.0.0:4317"))
+		Expect(configYAML).NotTo(ContainSubstring("0.0.0.0:4318"))
 		Expect(configYAML).To(ContainSubstring("upstream: " + utils.OtelCollectorMetricsUpstreamURL))
 		Expect(configYAML).To(ContainSubstring("host: 127.0.0.1"))
 		Expect(configYAML).To(ContainSubstring(fmt.Sprintf("port: %d", utils.OtelCollectorMetricsInternalPort)))
 		Expect(configYAML).To(ContainSubstring("without_type_suffix: true"))
 		Expect(configYAML).To(ContainSubstring("without_units: true"))
 
-		decoded := decodeCollectorConfigForTest(configYAML)
 		Expect(decoded.Service.Pipelines).To(HaveKey("traces"))
 		Expect(decoded.Exporters).To(HaveKey("file/data_collection"))
 		Expect(decoded.Exporters).NotTo(HaveKey("otlp/tracing"))

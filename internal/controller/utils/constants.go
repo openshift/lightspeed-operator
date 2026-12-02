@@ -757,6 +757,16 @@ ssl_ca_file = '/etc/certs/cm-olspostgresca/service-ca.crt'
 	RHOKPTLSVolumeName = "rhokp-tls"
 	// RHOKPTLSMountPath is where Apache httpd expects the cert/key.
 	RHOKPTLSMountPath = "/etc/httpd/tls"
+	// RHOKPIpv6ListenConfigMapName holds the extra Apache Listen directive that
+	// makes the image's IPv4-only TLS listener dual-stack so RHOKP is reachable
+	// on single-stack IPv6 clusters.
+	RHOKPIpv6ListenConfigMapName = "lightspeed-rhokp-ipv6-listen"
+	// RHOKPIpv6ListenConfigMapKey is the file name mounted into /etc/httpd/conf.d.
+	RHOKPIpv6ListenConfigMapKey = "00-ipv6-listen.conf"
+	// RHOKPIpv6ListenVolumeName is the volume name for the IPv6 listen config.
+	RHOKPIpv6ListenVolumeName = "rhokp-ipv6-listen"
+	// RHOKPHttpdConfDPath is the Apache httpd conf.d directory in the RHOKP image.
+	RHOKPHttpdConfDPath = "/etc/httpd/conf.d"
 	// RHOKPSolrDataVolumeName is the EmptyDir volume for Solr indexes.
 	RHOKPSolrDataVolumeName = "rhokp-solr-data"
 	// RHOKPSolrDataMountPath is the Solr data directory inside the container.
@@ -765,6 +775,8 @@ ssl_ca_file = '/etc/certs/cm-olspostgresca/service-ca.crt'
 	RHOKPSolrDataSizeLimitDefault = "75Gi"
 	// RHOKPComponentLabel is the app.kubernetes.io/component label value.
 	RHOKPComponentLabel = "rhokp"
+	// RHOKPListenConfigMapVersionAnnotation rolls pods to pick up the subPath-mounted listener config.
+	RHOKPListenConfigMapVersionAnnotation = "ols.openshift.io/rhokp-listen-configmap-version"
 	// RHOKPTLSSecretResourceVersionAnnotation tracks the TLS Secret ResourceVersion on the RHOKP Deployment.
 	RHOKPTLSSecretResourceVersionAnnotation = "ols.openshift.io/rhokp-tls-secret-version" // #nosec G101
 	// RHOKPProbeFailureThreshold is the liveness probe failure threshold for the standalone RHOKP.

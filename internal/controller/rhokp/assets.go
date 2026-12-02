@@ -57,6 +57,28 @@ func GenerateService(r reconciler.Reconciler, cr *olsv1alpha1.OLSConfig) (*corev
 	return &service, nil
 }
 
+// GenerateIpv6ListenConfigMap generates the ConfigMap holding an extra Apache
+// Listen directive. The RHOKP image hardcodes "Listen 0.0.0.0:8443 https" in
+// /etc/httpd/conf.d/ssl.conf, an IPv4-only bind that makes the TLS port
+// unreachable on single-stack IPv6 clusters. The mounted file adds
+// "Listen [::]:8443 https" so httpd binds a dual-stack listener instead.
+func GenerateIpv6ListenConfigMap(r reconciler.Reconciler, cr *olsv1alpha1.OLSConfig) (*corev1.ConfigMap, error) {
+	cm := corev1.ConfigMap{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      utils.RHOKPIpv6ListenConfigMapName,
+			Namespace: r.GetNamespace(),
+			Labels:    selectorLabels(),
+		},
+		Data: map[string]string{
+			utils.RHOKPIpv6ListenConfigMapKey: "Listen [::]:8443 https\n",
+		},
+	}
+	if err := controllerutil.SetControllerReference(cr, &cm, r.GetScheme()); err != nil {
+		return nil, fmt.Errorf("%s: %w", utils.ErrSetRHOKPIpv6ListenConfigMapOwnerRef, err)
+	}
+	return &cm, nil
+}
+
 // GenerateNetworkPolicy allows HTTPS ingress to RHOKP pods from clients in the
 // operator namespace and cluster Prometheus pods in openshift-monitoring.
 func GenerateNetworkPolicy(r reconciler.Reconciler, cr *olsv1alpha1.OLSConfig) (*networkingv1.NetworkPolicy, error) {
