@@ -251,9 +251,9 @@ Field | JSON key | Go type | Required
 
 31. `spec.ols.mcpKubeServerConfig.timeout` -- `int`. Default: `60`. Minimum=5. Timeout in seconds for the built-in MCP Kubernetes server.
 
-31a. [PLANNED: OLS-4973] `spec.ols.mcpKubeServerConfig.prometheusURL` -- optional HTTPS URL for Prometheus queries. When omitted, the MCP server uses the in-cluster Thanos Querier.
-31b. [PLANNED: OLS-4973] `spec.ols.mcpKubeServerConfig.alertmanagerURL` -- optional HTTPS URL for Alertmanager requests. When omitted, the MCP server uses the in-cluster Alertmanager.
-31c. The two overrides are independent. Removing one restores only that endpoint's default; existing OLSConfig resources require no migration. See [MCP operand rules 29–32](ocpmcp.md#metrics-endpoint-overrides-planned-ols-4973).
+31a. `spec.ols.mcpKubeServerConfig.prometheusURL` -- `string`, optional. Pattern: `^https://[^\s"\\]+$`. HTTPS URL for Prometheus queries. When omitted, the MCP server uses the in-cluster Thanos Querier.
+31b. `spec.ols.mcpKubeServerConfig.alertmanagerURL` -- `string`, optional. Pattern: `^https://[^\s"\\]+$`. HTTPS URL for Alertmanager requests. When omitted, the MCP server uses the in-cluster Alertmanager.
+31c. The two overrides are independent. Removing one restores only that endpoint's default; existing OLSConfig resources require no migration. See [MCP operand rules 29–32](ocpmcp.md#metrics-endpoint-overrides).
 
 #### Proxy Configuration (spec.ols.proxyConfig)
 
@@ -518,6 +518,8 @@ Path | Type | Default | Required | Validation | Description
 `spec.ols.auditEventsEnabled` | `*bool` | `true` | No | -- | Stdout compliance audit JSON events
 `spec.ols.mcpKubeServerConfig` | `*MCPKubeServerConfiguration` | -- | No | -- | Built-in MCP kube server config
 `spec.ols.mcpKubeServerConfig.timeout` | `int` | `60` | No | Min=5 | Timeout (seconds)
+`spec.ols.mcpKubeServerConfig.prometheusURL` | `string` | -- | No | Pattern `^https://[^\s"\\]+$` | Prometheus URL override
+`spec.ols.mcpKubeServerConfig.alertmanagerURL` | `string` | -- | No | Pattern `^https://[^\s"\\]+$` | Alertmanager URL override
 `spec.ols.proxyConfig` | `*ProxyConfig` | -- | No | -- | Proxy settings
 `spec.ols.proxyConfig.proxyURL` | `string` | -- | No | Pattern `^https?://.*$` | Proxy URL
 `spec.ols.proxyConfig.proxyCACertificate` | `*ProxyCACertConfigMapRef` | -- | No | -- | Proxy CA cert ref

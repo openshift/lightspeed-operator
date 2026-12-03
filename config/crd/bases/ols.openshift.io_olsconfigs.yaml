@@ -1886,6 +1886,18 @@ spec:
                   mcpKubeServerConfig:
                     description: MCP Kubernetes server configuration
                     properties:
+                      alertmanagerURL:
+                        description: |-
+                          HTTPS URL used by the OpenShift MCP server for Alertmanager requests.
+                          When omitted, the in-cluster Alertmanager is used.
+                        pattern: ^https://[^\s"\\]+$
+                        type: string
+                      prometheusURL:
+                        description: |-
+                          HTTPS URL used by the OpenShift MCP server for Prometheus queries.
+                          When omitted, the in-cluster Thanos Querier is used.
+                        pattern: ^https://[^\s"\\]+$
+                        type: string
                       timeout:
                         default: 60
                         description: Timeout for the MCP Kube server in seconds, default
