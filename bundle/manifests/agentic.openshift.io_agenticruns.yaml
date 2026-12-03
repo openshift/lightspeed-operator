@@ -654,7 +654,7 @@ spec:
                   - status
                   - type
                   type: object
-                maxItems: 9
+                maxItems: 10
                 minItems: 1
                 type: array
                 x-kubernetes-list-map-keys:
