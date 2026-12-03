@@ -9,7 +9,7 @@ The App Server is the backend deployment for OpenShift Lightspeed. It runs the l
 2. The primary container (`lightspeed-service-api`) runs the OLS service, listening on HTTPS.
 3. The existing app-server sidecar (`lightspeed-to-dataverse-exporter`) is added when at least one of feedback or transcript collection is enabled (`!spec.ols.userDataCollection.feedbackDisabled || !spec.ols.userDataCollection.transcriptsDisabled`) and `openshift-config/pull-secret` has a `cloud.openshift.com` auth entry in `.dockerconfigjson`. Its config remains in `lightspeed-exporter-config`; the Collector-side exporter uses separate resources and is specified in `data-collection.md`.
 4. The OpenShift MCP server runs as a standalone HTTPS Deployment/Service (`ocpmcp` package) when `spec.ols.introspectionEnabled` is true. The app-server connects via `https://openshift-mcp-server.<ns>.svc:8443/mcp` and trusts client CA Secret `lightspeed-agentic-mcp-ca` (cluster service-ca PEM). See `ocpmcp.md`.
-5. OKP (Offline Knowledge Portal) / Solr hybrid RAG is operator-managed (no CR toggle besides `byokRAGOnly`). When OKP is enabled, the RHOKP standalone Deployment serves Solr via HTTPS at `https://lightspeed-rhokp.<ns>.svc:8443`. The app-server connects as a client, trusting client CA Secret `lightspeed-agentic-rhokp-ca` (cluster service-ca PEM) via `extra_ca`. OKP is on by default; set `spec.ols.byokRAGOnly` to true to skip the RHOKP standalone operand, `solr_hybrid` config, and OCP documentation retrieval via Solr. See `rhokp.md`.
+5. OKP (Offline Knowledge Portal) is operator-managed (no CR toggle besides `byokRAGOnly`). When OKP is enabled, the RHOKP standalone Deployment serves the OpenShift documentation MCP endpoint via HTTPS at `https://lightspeed-rhokp.<ns>.svc:8443/mcp` (OLS-4714). The app-server connects as an MCP client, trusting client CA Secret `lightspeed-rhokp-client-ca` (cluster service-ca PEM) via `extra_ca`. OKP is on by default; set `spec.ols.byokRAGOnly` to true to skip the RHOKP standalone operand, `openshift_docs_mcp` config, and OCP documentation retrieval. See `rhokp.md`.
 6. A PostgreSQL wait init container always runs before the main containers to ensure database readiness.
 6a. [PLANNED: OLS-3799] When `byokRAGOnly` is false, a RHOKP wait init container runs after the PostgreSQL wait init container and before the main containers. It polls the RHOKP Solr ping endpoint until it responds, with a timeout matching RHOKP's startup probe budget (~360s). This follows the existing PostgreSQL wait pattern and ensures the app-server main process does not start until RHOKP is reachable. (Not yet implemented; app-server init containers are currently PostgreSQL wait + RAG only.)
 7. When `spec.ols.rag` is configured, additional init containers copy BYOK RAG data from container images into a shared volume.
@@ -20,9 +20,9 @@ The App Server is the backend deployment for OpenShift Lightspeed. It runs the l
 10. The default credential key read from each provider's secret is "apitoken", overridable by `spec.llm.providers[].credentialKey`.
 11. PostgreSQL connection settings are hardcoded to point to the operator-managed PostgreSQL service within the same namespace.
 12. If `spec.ols.querySystemPrompt` is set, the custom prompt is written as a second key in the config ConfigMap and referenced by file path in the config.
-13. BYOK reference content indexes from `spec.ols.rag` are written to `reference_content.indexes` when present. OCP product documentation is served exclusively via `solr_hybrid` (OKP); the operator does not emit a built-in OCP FAISS index.
-14. Unless `byokRAGOnly` is true, the operator generates a `solr_hybrid` config section in `olsconfig.yaml` pointing to `https://lightspeed-rhokp.<ns>.svc:8443` with default hybrid retrieval tuning parameters.
-15a. Unless `byokRAGOnly` is true, the app-server container receives `OCP_CLUSTER_VERSION` (`<major>.<minor>` from the operator's cluster-version lookup) for Solr `chunk_filter_query` resolution in lightspeed-service.
+13. BYOK reference content indexes from `spec.ols.rag` are written to `reference_content.indexes` when present. OCP product documentation is served exclusively via the RHOKP MCP endpoint configured through `openshift_docs_mcp`; the operator does not emit a built-in OCP FAISS index.
+14. Unless `byokRAGOnly` is true, the operator generates an `openshift_docs_mcp` config section in `olsconfig.yaml` pointing to `https://lightspeed-rhokp.<ns>.svc:8443/mcp` with `max_results: 5`.
+15a. Unless `byokRAGOnly` is true, the app-server container receives `OCP_CLUSTER_VERSION` (`<major>.<minor>` from the operator's cluster-version lookup), read by lightspeed-service to filter RHOKP documentation search results.
 
 ### ROSA-Aware OKP Retrieval
 15b. Unless `byokRAGOnly` is true, the operator detects whether the cluster is ROSA and, if so, which OKP product to scope. Detection uses two standard OpenShift API resources — determined once at operator startup and passed to the app-server as an environment variable:
@@ -77,7 +77,7 @@ The App Server is the backend deployment for OpenShift Lightspeed. It runs the l
 | `spec.ols.logLevel` | Logging level for all service components |
 | `spec.ols.maxIterations` | Maximum agent execution iterations |
 | `spec.ols.querySystemPrompt` | Custom system prompt for LLM queries |
-| `spec.ols.byokRAGOnly` | Disable OKP: no RHOKP standalone operand, no `solr_hybrid` section, no `OCP_CLUSTER_VERSION` env. Only BYOK FAISS indexes from `spec.ols.rag` are used. |
+| `spec.ols.byokRAGOnly` | Disable OKP: no RHOKP standalone operand, no `openshift_docs_mcp` section, no `OCP_CLUSTER_VERSION` env. Only BYOK FAISS indexes from `spec.ols.rag` are used. |
 | `spec.ols.introspectionEnabled` | Enable standalone OpenShift MCP server operand |
 | `spec.ols.userDataCollection.feedbackDisabled` | Disable feedback collection |
 | `spec.ols.userDataCollection.transcriptsDisabled` | Disable transcript collection |
@@ -112,4 +112,4 @@ The App Server is the backend deployment for OpenShift Lightspeed. It runs the l
 ## Planned Changes
 
 - [PLANNED: OLS-3799] Wait-for-rhokp init container added when `!byokRAGOnly` to block app-server startup until RHOKP Solr is reachable. See Rule 6a.
-- Classic→agentic sandbox handoff: appserver owns client CA Secrets (`lightspeed-agentic-otel-ca` / `lightspeed-agentic-mcp-ca` / `lightspeed-agentic-rhokp-ca`) and mounts them; `agenticintegration` owns the handoff ConfigMap — see `agentic-sandbox-profile.md` (OLS-3683 / OLS-3684). Optional agentic auto-injection remains deferred ([OLS-3594](https://redhat.atlassian.net/browse/OLS-3594)).
+- Classic→agentic sandbox handoff: appserver owns the handoff client CA Secrets (`lightspeed-agentic-otel-ca` / `lightspeed-agentic-mcp-ca` / `lightspeed-agentic-rhokp-ca`; not mounted into the app-server — they are consumed via the handoff ConfigMap); `agenticintegration` owns the handoff ConfigMap — see `agentic-sandbox-profile.md` (OLS-3683 / OLS-3684). For its own trust path the app-server mounts the separate `lightspeed-*-client-ca` Secrets (`lightspeed-rhokp-client-ca` for RHOKP). Optional agentic auto-injection remains deferred ([OLS-3594](https://redhat.atlassian.net/browse/OLS-3594)).

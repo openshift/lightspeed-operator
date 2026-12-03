@@ -309,14 +309,14 @@ Field | JSON key | Go type | Required | Validation
 
 #### Boolean/String Fields
 
-41. `spec.ols.byokRAGOnly` -- `bool`, optional. When true, only BYOK RAG sources are used: the operator does not deploy the standalone RHOKP operand, does not write `solr_hybrid` into `olsconfig.yaml`, and does not set `OCP_CLUSTER_VERSION` on the app-server pod.
+41. `spec.ols.byokRAGOnly` -- `bool`, optional. When true, only BYOK RAG sources are used: the operator does not deploy the standalone RHOKP operand, does not write `openshift_docs_mcp` into `olsconfig.yaml`, and does not set `OCP_CLUSTER_VERSION` on the app-server pod.
 
 #### Operator-managed OKP (not on CR)
 
-OKP / Solr hybrid RAG has no `spec.ols.solrHybrid` (or similar) field. It is enabled by default and turned off only via `byokRAGOnly`. When active, the operator:
-- deploys the standalone RHOKP Deployment/Service (`lightspeed-rhokp`) and writes `ols_config.solr_hybrid` with operator defaults (`https://lightspeed-rhokp.<ns>.svc:8443`, hybrid tuning);
-- sets `OCP_CLUSTER_VERSION` on the app-server container for Solr version filtering;
-- serves OCP product documentation via Solr hybrid only; `reference_content.indexes` lists BYOK FAISS indexes from `spec.ols.rag` only.
+OKP has no `spec.ols.solrHybrid` (or similar) field. It is enabled by default and turned off only via `byokRAGOnly`. When active, the operator:
+- deploys the standalone RHOKP Deployment/Service (`lightspeed-rhokp`) and writes `ols_config.openshift_docs_mcp` with operator defaults (`https://lightspeed-rhokp.<ns>.svc:8443/mcp`, `max_results: 5`; OLS-4714);
+- sets `OCP_CLUSTER_VERSION` on the app-server container for RHOKP documentation version filtering;
+- serves OCP product documentation via the RHOKP MCP endpoint only; `reference_content.indexes` lists BYOK FAISS indexes from `spec.ols.rag` only.
 
 RHOKP standalone Deployment resources are overridable via `spec.ols.deployment.rhokp` (`Config`: replicas forced to 1, resources, tolerations, nodeSelector). Default resource requests: 2 CPU, 2 GiB memory. Storage: 75 GiB EmptyDir with sizeLimit.
 42. `spec.ols.querySystemPrompt` -- `string`, optional. Custom system prompt for LLM queries. If unset, the default OpenShift Lightspeed prompt is used.

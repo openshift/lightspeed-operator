@@ -79,13 +79,9 @@ ols_config:
         product_docs_origin: <rag.Image>
     embeddings_model_path: /app-root/embeddings_model   # written but not read by the service; model is fixed and bundled in the service image
 
-  solr_hybrid:                                # unless byokRAGOnly
-    solr_http_base: "https://lightspeed-rhokp.<ns>.svc:8443"
-    max_results: 10
-    hybrid_vector_boost: 8.0
-    hybrid_pool_docs: 100
-    hybrid_score_threshold: 0.0
-    hybrid_solr_timeout_s: 60
+  openshift_docs_mcp:                       # unless byokRAGOnly
+    url: "https://lightspeed-rhokp.<ns>.svc:8443/mcp"
+    max_results: 5
   user_data_collection:
     feedback_disabled: <computed: CRvalue || !dataCollectorEnabled>
     feedback_storage: /app-root/ols-user-data/feedback
@@ -235,7 +231,7 @@ PostgreSQL schemas isolate data from different components within the same databa
 | PostgreSQL connection | `utils/constants.go` | Host built from service name + namespace + ".svc" |
 | TLS certs | Service-ca operator or user-provided secret | Path: `/etc/certs/lightspeed-tls/` |
 | BYOK RAG indexes | CR `spec.ols.rag[]` | Local FAISS indexes only; empty list when no BYOK RAG configured |
-| `solr_hybrid` | Operator defaults + `!byokRAGOnly` | OCP product docs via OKP Solr at `https://lightspeed-rhokp.<ns>.svc:8443` (standalone RHOKP Deployment) |
+| `openshift_docs_mcp` | Operator defaults + `!byokRAGOnly` | OCP product docs via the RHOKP MCP endpoint at `https://lightspeed-rhokp.<ns>.svc:8443/mcp` (standalone RHOKP Deployment, OLS-4714) |
 | RHOKP image | `--rhokp-image` flag | Standalone RHOKP Deployment image; default from `related_images.json` (`rhokp`); listed in bundle `relatedImages` |
 | ROSA product | Console brand + Infrastructure topology (detected at operator startup) | `OLS_ROSA_PRODUCT` env var on app-server when brand is `ROSA` (not in config YAML). `External` → HCP product; otherwise Classic. Omitted on detection failure or non-ROSA. |
 | MCP servers | CR `spec.mcpServers[]` + `spec.ols.introspectionEnabled` | Feature gated by `MCPServer` gate |
