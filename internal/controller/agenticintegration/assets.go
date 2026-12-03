@@ -134,7 +134,7 @@ func GenerateAgenticConfigurationConfigMap(r reconciler.Reconciler, cr *olsv1alp
 		utils.AgenticConfigurationSandboxPodSpecKey:        string(podSpecJSON),
 		utils.AgenticConfigurationOtelCollectorEndpointKey: fmt.Sprintf("%s:%d", otelHost, utils.OtelCollectorGRPCPort),
 		utils.AgenticConfigurationOtelAdminEndpointKey:     fmt.Sprintf("https://%s:%d", otelHost, utils.OtelCollectorAdminPort),
-		utils.AgenticConfigurationOtelCASecretKey:          utils.AgenticOtelCASecretName,
+		utils.AgenticConfigurationOtelCASecretKey:          utils.AppOtelCASecretName,
 		utils.AgenticConfigurationTLSProfileKey:            resolvedTLSProfile.ProfileType,
 		utils.AgenticConfigurationTLSMinVersionKey:         resolvedTLSProfile.MinTLSVersion,
 		utils.AgenticConfigurationTLSCipherSuitesKey:       string(tlsCipherSuites),
@@ -147,11 +147,11 @@ func GenerateAgenticConfigurationConfigMap(r reconciler.Reconciler, cr *olsv1alp
 	}
 	if utils.BoolDeref(cr.Spec.OLSConfig.IntrospectionEnabled, true) {
 		data[utils.AgenticConfigurationMCPEndpointKey] = utils.OpenShiftMCPServerServiceURL(ns)
-		data[utils.AgenticConfigurationMCPCASecretKey] = utils.AgenticMCPCASecretName
+		data[utils.AgenticConfigurationMCPCASecretKey] = utils.AppMCPCASecretName
 	}
 	if !cr.Spec.OLSConfig.ByokRAGOnly {
 		data[utils.AgenticConfigurationRHOKPEndpointKey] = utils.RHOKPMCPURL(ns)
-		data[utils.AgenticConfigurationRHOKPCASecretKey] = utils.AgenticRHOKPCASecretName
+		data[utils.AgenticConfigurationRHOKPCASecretKey] = utils.AppRHOKPCASecretName
 	}
 
 	cm := &corev1.ConfigMap{

@@ -1184,45 +1184,6 @@ var clientCASecrets = []clientCAConfig{
 		ErrUpdate:   utils.ErrUpdateAgenticRHOKPCASecret,
 		ErrDelete:   utils.ErrDeleteAgenticRHOKPCASecret,
 	},
-	{
-		SecretName: utils.AgenticOtelCASecretName,
-		DataKey:    utils.AgenticOtelCASecretDataKey,
-		Enabled: func(r reconciler.Reconciler, ctx context.Context, _ *olsv1alpha1.OLSConfig) bool {
-			return utils.AgenticGate(r, ctx) == utils.AgenticGateEnabled
-		},
-		ErrSource:   utils.ErrGetAgenticOtelCASourceConfigMap,
-		ErrOwnerRef: utils.ErrSetAgenticOtelCASecretOwnerRef,
-		ErrCreate:   utils.ErrCreateAgenticOtelCASecret,
-		ErrGet:      utils.ErrGetAgenticOtelCASecret,
-		ErrUpdate:   utils.ErrUpdateAgenticOtelCASecret,
-		ErrDelete:   utils.ErrDeleteAgenticOtelCASecret,
-	},
-	{
-		SecretName: utils.AgenticMCPCASecretName,
-		DataKey:    utils.AgenticMCPCASecretDataKey,
-		Enabled: func(r reconciler.Reconciler, ctx context.Context, cr *olsv1alpha1.OLSConfig) bool {
-			return utils.AgenticGate(r, ctx) == utils.AgenticGateEnabled && utils.BoolDeref(cr.Spec.OLSConfig.IntrospectionEnabled, true)
-		},
-		ErrSource:   utils.ErrAgenticMCPCANotReady,
-		ErrOwnerRef: utils.ErrSetAgenticMCPCASecretOwnerRef,
-		ErrCreate:   utils.ErrCreateAgenticMCPCASecret,
-		ErrGet:      utils.ErrGetAgenticMCPCASecret,
-		ErrUpdate:   utils.ErrUpdateAgenticMCPCASecret,
-		ErrDelete:   utils.ErrDeleteAgenticMCPCASecret,
-	},
-	{
-		SecretName: utils.AgenticRHOKPCASecretName,
-		DataKey:    utils.AgenticRHOKPCASecretDataKey,
-		Enabled: func(r reconciler.Reconciler, ctx context.Context, cr *olsv1alpha1.OLSConfig) bool {
-			return utils.AgenticGate(r, ctx) == utils.AgenticGateEnabled && !cr.Spec.OLSConfig.ByokRAGOnly
-		},
-		ErrSource:   utils.ErrGetAgenticRHOKPCASourceConfigMap,
-		ErrOwnerRef: utils.ErrSetAgenticRHOKPCASecretOwnerRef,
-		ErrCreate:   utils.ErrCreateAgenticRHOKPCASecret,
-		ErrGet:      utils.ErrGetAgenticRHOKPCASecret,
-		ErrUpdate:   utils.ErrUpdateAgenticRHOKPCASecret,
-		ErrDelete:   utils.ErrDeleteAgenticRHOKPCASecret,
-	},
 }
 
 func generateClientCA(r reconciler.Reconciler, ctx context.Context, cr *olsv1alpha1.OLSConfig, cfg clientCAConfig) (*corev1.Secret, error) {
@@ -1276,15 +1237,7 @@ func deleteClientCA(r reconciler.Reconciler, ctx context.Context, cfg clientCACo
 // RefreshClientCASecrets updates all client CA Secrets from the cluster service-ca ConfigMap.
 // When a component is disabled, the corresponding Secret is deleted.
 func RefreshClientCASecrets(r reconciler.Reconciler, ctx context.Context, cr *olsv1alpha1.OLSConfig) error {
-	gate := utils.AgenticGate(r, ctx)
 	for _, cfg := range clientCASecrets {
-		isAgenticSecret := cfg.SecretName == utils.AgenticOtelCASecretName ||
-			cfg.SecretName == utils.AgenticMCPCASecretName || cfg.SecretName == utils.AgenticRHOKPCASecretName
-		if isAgenticSecret && gate != utils.AgenticGateEnabled {
-			// Disabled and Unknown both preserve existing secrets and avoid all
-			// reads/writes/deletes. Only an Enabled gate may reconcile Agentic CAs.
-			continue
-		}
 		secret, err := generateClientCA(r, ctx, cr, cfg)
 		if err != nil {
 			return err

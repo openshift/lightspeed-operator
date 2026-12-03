@@ -21,7 +21,7 @@ OTEL Collector (always deployed)
        [PLANNED: OLS-4493] → dataverse exporter → console.redhat.com ingress ← transcripts enabled + cloud.openshift.com token
 
 Agentic handoff — see agentic-sandbox-profile.md
-  appserver: Secret lightspeed-agentic-otel-ca (PEM)
+  appserver: Secret lightspeed-otel-client-ca (PEM)
   agenticintegration (Phase 2 last): ConfigMap lightspeed-agentic-configuration
   → agentic-operator: OTLP/admin endpoints + otel-ca-secret name from ConfigMap; PEM from Secret
 ```
@@ -101,13 +101,13 @@ See `postgres.md` for Postgres bootstrap scope and `templog.md` (ols repo) for t
      [PLANNED: OLS-4493] The branch exports to the in-Collector `dataverse` exporter and also requires the nonempty pull-secret token.
 4. Postgres DSN uses operator-managed Postgres credentials (`sslmode=require`, service-ca TLS), always injected into the Deployment (DSN Secret env, admin container port, Postgres wait init) because `postgres_admin` is always enabled for clients. `spec.audit.logging` only toggles the logs export pipeline in the runtime ConfigMap.
 5. NetworkPolicy: (a) ingress from all pods in the operator namespace (empty `PodSelector`) on `:4317` **and** `:8080`; (b) ingress from Prometheus pods in `openshift-monitoring` on HTTPS metrics `:8888` only.
-6. Serving cert via service-ca (`lightspeed-otel-collector-cert`); used for OTLP, `postgres_admin`, and `https_metrics`. Cert rotation restarts collector and app-server deployments; `RestartAppServer` refreshes `lightspeed-agentic-otel-ca` and touches the handoff ConfigMap.
-7. Phase 1: runtime ConfigMap (`lightspeed-otel-collector-config` / `config.yaml`), ServiceAccount, Postgres DSN Secret, NetworkPolicy. Phase 2: Service, TLS secret wait, Deployment, ServiceMonitor (`lightspeed-otel-collector-monitor`, when Prometheus Operator CRDs are available). Status condition: `OtelCollectorReady`. Collector connectivity for agentic-operator is **not** published here — see `agentic-sandbox-profile.md` (`lightspeed-agentic-configuration` + appserver-owned `lightspeed-agentic-otel-ca`).
+6. Serving cert via service-ca (`lightspeed-otel-collector-cert`); used for OTLP, `postgres_admin`, and `https_metrics`. Cert rotation restarts collector and app-server deployments; `RestartAppServer` refreshes `lightspeed-otel-client-ca` and touches the handoff ConfigMap.
+7. Phase 1: runtime ConfigMap (`lightspeed-otel-collector-config` / `config.yaml`), ServiceAccount, Postgres DSN Secret, NetworkPolicy. Phase 2: Service, TLS secret wait, Deployment, ServiceMonitor (`lightspeed-otel-collector-monitor`, when Prometheus Operator CRDs are available). Status condition: `OtelCollectorReady`. Collector connectivity for agentic-operator is **not** published here — see `agentic-sandbox-profile.md` (`lightspeed-agentic-configuration` + appserver-owned `lightspeed-otel-client-ca`).
 8. [OLS-3656] Runtime ConfigMap always enables collector internal metrics: stock Prometheus pull on `127.0.0.1:18888` (not cluster-reachable) and the `https_metrics` extension reverse-proxying that endpoint on `0.0.0.0:8888` with the serving cert. Cluster Prometheus scrapes HTTPS `:8888` `/metrics` via ServiceMonitor (server TLS verify with service-ca; no client mTLS or Bearer).
 
 ## Agentic OTEL Connectivity ([OLS-3684](https://redhat.atlassian.net/browse/OLS-3684))
 
-Agentic-operator reads OTLP/admin endpoints from `lightspeed-agentic-configuration` and the OTEL CA from appserver-owned Secret `lightspeed-agentic-otel-ca`, not from a collector-owned client ConfigMap. See `agentic-sandbox-profile.md`. Agentic consumption/wiring: OLS-3685+.
+Agentic-operator reads OTLP/admin endpoints from `lightspeed-agentic-configuration` and the OTEL CA from appserver-owned Secret `lightspeed-otel-client-ca`, not from a collector-owned client ConfigMap. See `agentic-sandbox-profile.md`. Agentic consumption/wiring: OLS-3685+.
 
 ## Configuration Surface
 

@@ -89,7 +89,7 @@ func handoffCreatePrerequisites(r reconciler.Reconciler, ctx context.Context, cr
 	if err := r.Get(ctx, client.ObjectKey{Name: utils.OtelCollectorServiceName, Namespace: ns}, svc); err != nil {
 		return fmt.Errorf("%s: %w", utils.ErrGetOtelCollectorService, err)
 	}
-	if err := requireSecretKey(r, ctx, ns, utils.AgenticOtelCASecretName, utils.AgenticOtelCASecretDataKey); err != nil {
+	if err := requireSecretKey(r, ctx, ns, utils.AppOtelCASecretName, utils.AgenticOtelCASecretDataKey); err != nil {
 		return err
 	}
 
@@ -100,7 +100,7 @@ func handoffCreatePrerequisites(r reconciler.Reconciler, ctx context.Context, cr
 	if err := r.Get(ctx, client.ObjectKey{Name: utils.OpenShiftMCPServerServiceName, Namespace: ns}, svc); err != nil {
 		return fmt.Errorf("OpenShift MCP Service %s: %w", utils.OpenShiftMCPServerServiceName, err)
 	}
-	return requireSecretKey(r, ctx, ns, utils.AgenticMCPCASecretName, utils.AgenticMCPCASecretDataKey)
+	return requireSecretKey(r, ctx, ns, utils.AppMCPCASecretName, utils.AgenticMCPCASecretDataKey)
 }
 
 func requireSecretKey(r reconciler.Reconciler, ctx context.Context, namespace, name, key string) error {

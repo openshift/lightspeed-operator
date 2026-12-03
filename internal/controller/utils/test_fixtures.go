@@ -380,11 +380,11 @@ func EnsureAgenticMCPCASecret(ctx context.Context, k8sClient client.Client, cert
 		certData = "test-mcp-ca"
 	}
 	secret := &corev1.Secret{}
-	err := k8sClient.Get(ctx, client.ObjectKey{Name: AgenticMCPCASecretName, Namespace: OLSNamespaceDefault}, secret)
+	err := k8sClient.Get(ctx, client.ObjectKey{Name: AppMCPCASecretName, Namespace: OLSNamespaceDefault}, secret)
 	if apierrors.IsNotFound(err) {
 		secret = &corev1.Secret{
 			ObjectMeta: metav1.ObjectMeta{
-				Name:      AgenticMCPCASecretName,
+				Name:      AppMCPCASecretName,
 				Namespace: OLSNamespaceDefault,
 			},
 			Type: corev1.SecretTypeOpaque,
@@ -409,7 +409,7 @@ func EnsureAgenticMCPCASecret(ctx context.Context, k8sClient client.Client, cert
 func DeleteAgenticMCPCASecret(ctx context.Context, k8sClient client.Client) {
 	secret := &corev1.Secret{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:      AgenticMCPCASecretName,
+			Name:      AppMCPCASecretName,
 			Namespace: OLSNamespaceDefault,
 		},
 	}

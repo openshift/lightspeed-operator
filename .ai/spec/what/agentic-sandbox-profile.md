@@ -8,8 +8,8 @@ See also: `templog.md` (collector), `ocpmcp.md` (MCP Service/CA), `rhokp.md` (RH
 
 ### Ownership
 
-1. Package `internal/controller/appserver` owns the client-only CA Secrets (`lightspeed-agentic-otel-ca`, `lightspeed-agentic-mcp-ca` when introspection is enabled, and `lightspeed-agentic-rhokp-ca` when OKP is enabled). These Secrets are handoff artifacts — they are referenced by name in the handoff ConfigMap and are **not** mounted into the app-server Deployment. It copies public PEM from service-ca source ConfigMaps; serving-cert private keys are never published. For its own trust path, the app-server mounts the separate `lightspeed-otel-client-ca`, `lightspeed-mcp-client-ca`, and `lightspeed-rhokp-client-ca` Secrets.
-2. Package `internal/controller/agenticintegration` owns only the handoff ConfigMap (`lightspeed-agentic-configuration`). It references CA Secret **names** in ConfigMap data; it does not create or refresh those Secrets. It does not manage sandbox Pods, SandboxClaims, or SandboxTemplates.
+1. Package `internal/controller/appserver` owns the client-only CA Secrets (`lightspeed-otel-client-ca`, `lightspeed-mcp-client-ca` when introspection is enabled, and `lightspeed-rhokp-client-ca` when OKP is enabled) and mounts them into the app-server Deployment. They contain public service-ca PEM only.
+2. Package `internal/controller/agenticintegration` owns only the handoff ConfigMap (`lightspeed-agentic-configuration`). It references the same client CA Secrets that the app server mounts; the agentic gate controls publication of the ConfigMap, not reconciliation of those Secrets; it does not create or refresh those Secrets. It does not manage sandbox Pods, SandboxClaims, or SandboxTemplates.
 3. The former OTEL client ConfigMap `lightspeed-otel-collector-client` is no longer created. OTEL endpoints and CA are published only via the handoff ConfigMap + appserver-owned CA Secrets (no dual-write). On upgrade, otelcollector Phase 1 deletes any leftover `lightspeed-otel-collector-client` ConfigMap (`IgnoreNotFound`). Likewise, ocpmcp Phase 1 / `Remove` deletes leftover `openshift-mcp-server-ca`.
 
 ### OLSConfig
@@ -34,7 +34,7 @@ See also: `templog.md` (collector), `ocpmcp.md` (MCP Service/CA), `rhokp.md` (RH
    - `sandbox-pod-spec` — JSON-serialized thin `corev1.PodSpec`
    - `otel-collector-endpoint` — `lightspeed-otel-collector.<ns>.svc:4317`
    - `otel-admin-endpoint` — `https://lightspeed-otel-collector.<ns>.svc:8080`
-   - `otel-ca-secret` — name of the OTEL client CA Secret (`lightspeed-agentic-otel-ca`)
+   - `otel-ca-secret` — name of the OTEL client CA Secret (`lightspeed-otel-client-ca`)
    - `tls-profile` — resolved TLS profile type for agentic provider egress
    - `tls-min-version` — resolved minimum TLS version for agentic provider egress
    - `tls-cipher-suites` — JSON-serialized resolved cipher-suite list for agentic provider egress
@@ -44,10 +44,10 @@ See also: `templog.md` (collector), `ocpmcp.md` (MCP Service/CA), `rhokp.md` (RH
 3. When `spec.ols.introspectionEnabled` is true (default), also set:
 
 - `mcp-endpoint` — OpenShift MCP HTTPS Service URL
-- `mcp-ca-secret` — name of the MCP client CA Secret (`lightspeed-agentic-mcp-ca`)
+- `mcp-ca-secret` — name of the MCP client CA Secret (`lightspeed-mcp-client-ca`)
 
  1. When introspection is disabled, MCP keys are omitted. Appserver deletes the MCP client CA Secret when present.
-11b. When OKP is enabled (`!spec.ols.byokRAGOnly`, default), also set `rhokp-endpoint` (RHOKP HTTPS Service URL) and `rhokp-ca-secret` (name of the RHOKP client CA Secret, `lightspeed-agentic-rhokp-ca`). When `byokRAGOnly` is true, both keys are omitted and appserver does not publish the RHOKP CA Secret.
+11b. When OKP is enabled (`!spec.ols.byokRAGOnly`, default), also set `rhokp-endpoint` (RHOKP HTTPS Service URL) and `rhokp-ca-secret` (name of the RHOKP client CA Secret, `lightspeed-rhokp-client-ca`). When `byokRAGOnly` is true, both keys are omitted and appserver does not publish the RHOKP CA Secret.
 11a. [PLANNED: OLS-3491] Optional per-step instruction keys derived from `spec.agenticOLS.instructions`:
 
 - `instructions-analysis` — cluster default analysis system instructions
@@ -67,11 +67,11 @@ See also: `templog.md` (collector), `ocpmcp.md` (MCP Service/CA), `rhokp.md` (RH
 
 ### Client-CA Secrets (appserver)
 
- 1. `lightspeed-agentic-otel-ca` — opaque Secret with sole key `otel-ca.crt` (PEM copied from `openshift-service-ca.crt` / `service-ca.crt`). Always reconciled in appserver Phase 2 before Deployment.
- 2. `lightspeed-agentic-mcp-ca` — opaque Secret with sole key `mcp-ca.crt` (same cluster service-ca PEM as OTEL). Published only when introspection is enabled; deleted when introspection is disabled.
-16a. `lightspeed-agentic-rhokp-ca` — opaque Secret with sole key `rhokp-ca.crt` (same cluster service-ca PEM). Published only when OKP is enabled (`!byokRAGOnly`); deleted when `byokRAGOnly` is true.
+ 1. `lightspeed-otel-client-ca` — opaque Secret with sole key `otel-ca.crt` (PEM copied from `openshift-service-ca.crt` / `service-ca.crt`). Always reconciled in appserver Phase 2 before Deployment.
+ 2. `lightspeed-mcp-client-ca` — opaque Secret with sole key `mcp-ca.crt` (same cluster service-ca PEM as OTEL). Published only when introspection is enabled; deleted when introspection is disabled.
+16a. `lightspeed-rhokp-client-ca` — opaque Secret with sole key `rhokp-ca.crt` (same cluster service-ca PEM). Published only when OKP is enabled (`!byokRAGOnly`); deleted when `byokRAGOnly` is true.
  3. Secrets contain public CA material only — never serving-cert private keys.
- 4. The app-server mounts the separate `lightspeed-otel-client-ca`, `lightspeed-mcp-client-ca`, and `lightspeed-rhokp-client-ca` Secrets at `/etc/certs/otel-collector-ca/`, `/etc/certs/openshift-mcp-server-ca/`, and `/etc/certs/rhokp-ca/` (projected filename `service-ca.crt` for path compatibility). The `lightspeed-agentic-*` Secrets above are not mounted; they are consumed via the handoff ConfigMap only. There is no dedicated MCP or RHOKP inject-cabundle ConfigMap.
+ 4. The app-server mounts the shared `lightspeed-otel-client-ca`, `lightspeed-mcp-client-ca`, and `lightspeed-rhokp-client-ca` Secrets at `/etc/certs/otel-collector-ca/`, `/etc/certs/openshift-mcp-server-ca/`, and `/etc/certs/rhokp-ca/` (projected filename `service-ca.crt` for path compatibility). The handoff references those same Secrets. There is no dedicated MCP or RHOKP inject-cabundle ConfigMap.
 
 ### Refresh / rotation
 
@@ -98,9 +98,9 @@ See also: `templog.md` (collector), `ocpmcp.md` (MCP Service/CA), `rhokp.md` (RH
 | Resource | Name | Owner |
 | --- | --- | --- |
 | Handoff ConfigMap | `lightspeed-agentic-configuration` | `agenticintegration` |
-| OTEL client-CA Secret | `lightspeed-agentic-otel-ca` (`otel-ca.crt`) | `appserver` |
-| MCP client-CA Secret | `lightspeed-agentic-mcp-ca` (`mcp-ca.crt`) | `appserver` |
-| RHOKP client-CA Secret | `lightspeed-agentic-rhokp-ca` (`rhokp-ca.crt`) | `appserver` |
+| OTEL client-CA Secret | `lightspeed-otel-client-ca` (`otel-ca.crt`) | `appserver` |
+| MCP client-CA Secret | `lightspeed-mcp-client-ca` (`mcp-ca.crt`) | `appserver` |
+| RHOKP client-CA Secret | `lightspeed-rhokp-client-ca` (`rhokp-ca.crt`) | `appserver` |
 | Sandbox container (in PodSpec) | `lightspeed-agentic-sandbox` | (embedded in ConfigMap) |
 
 ## Configuration Surface
@@ -143,4 +143,3 @@ See also: `templog.md` (collector), `ocpmcp.md` (MCP Service/CA), `rhokp.md` (RH
 - `what/tls.md` — service-ca PEM sources and rotation
 - `how/project-structure.md` — `appserver` / `agenticintegration` packages
 - [`data-collection.md`](data-collection.md) — Collector trace-file collection
-

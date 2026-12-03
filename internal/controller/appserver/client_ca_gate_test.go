@@ -58,43 +58,28 @@ func TestClientCAsFollowLiveVersionWithoutBreakingClassic(t *testing.T) {
 	for _, tc := range []struct {
 		version string
 		state   configv1.UpdateState
-		agentic bool
 	}{
-		{"4.23.0", configv1.CompletedUpdate, false},
-		{"5.0.0", configv1.PartialUpdate, false},
-		{"5.0.0", configv1.CompletedUpdate, true},
+		{"4.23.0", configv1.CompletedUpdate},
+		{"5.0.0", configv1.PartialUpdate},
+		{"5.0.0", configv1.CompletedUpdate},
 	} {
 		setVersion(tc.version, tc.state)
 		for _, name := range []string{utils.AppOtelCASecretName, utils.AppMCPCASecretName, utils.AppRHOKPCASecretName} {
 			check(name, true)
 		}
-		for _, name := range []string{utils.AgenticOtelCASecretName, utils.AgenticMCPCASecretName, utils.AgenticRHOKPCASecretName} {
-			check(name, tc.agentic)
+		for _, name := range []string{utils.AgenticOtelCASecretName, utils.AgenticMCPCASecretName} {
+			check(name, false)
 		}
+		check(utils.AgenticRHOKPCASecretName, false)
 	}
 
-	// When the completed release cannot be established, neither update nor
-	// delete existing Agentic CA Secrets. Classic CA Secrets still reconcile.
+	// Shared CA Secrets still rotate when the agentic gate is unknown.
 	source.Data[utils.AppOtelCollectorCACertFile] = "rotated-ca"
 	if err := c.Update(ctx, source); err != nil {
 		t.Fatal(err)
 	}
 	setVersion("5.1.0", configv1.PartialUpdate)
-	agenticKeys := map[string]string{
-		utils.AgenticOtelCASecretName:  utils.AgenticOtelCASecretDataKey,
-		utils.AgenticMCPCASecretName:   utils.AgenticMCPCASecretDataKey,
-		utils.AgenticRHOKPCASecretName: utils.AgenticRHOKPCASecretDataKey,
-	}
-	for name, key := range agenticKeys {
-		secret := &corev1.Secret{}
-		if err := c.Get(ctx, client.ObjectKey{Name: name, Namespace: ns}, secret); err != nil {
-			t.Fatal(err)
-		}
-		if got := string(secret.Data[key]); got != "test-ca" {
-			t.Fatalf("unknown gate changed %s data to %q, want existing CA preserved", name, got)
-		}
-	}
-	for _, cfg := range clientCASecrets[:3] {
+	for _, cfg := range clientCASecrets {
 		secret := &corev1.Secret{}
 		if err := c.Get(ctx, client.ObjectKey{Name: cfg.SecretName, Namespace: ns}, secret); err != nil {
 			t.Fatal(err)
@@ -104,24 +89,4 @@ func TestClientCAsFollowLiveVersionWithoutBreakingClassic(t *testing.T) {
 		}
 	}
 
-	setVersion("5.1.0", configv1.CompletedUpdate)
-	for name, key := range agenticKeys {
-		secret := &corev1.Secret{}
-		if err := c.Get(ctx, client.ObjectKey{Name: name, Namespace: ns}, secret); err != nil {
-			t.Fatal(err)
-		}
-		if got := string(secret.Data[key]); got != "rotated-ca" {
-			t.Fatalf("enabled gate did not reconcile %s: got %q", name, got)
-		}
-	}
-	setVersion("4.23.0", configv1.CompletedUpdate)
-	for name, key := range agenticKeys {
-		secret := &corev1.Secret{}
-		if err := c.Get(ctx, client.ObjectKey{Name: name, Namespace: ns}, secret); err != nil {
-			t.Fatalf("known Disabled gate deleted existing Agentic CA Secret %s: %v", name, err)
-		}
-		if got := string(secret.Data[key]); got != "rotated-ca" {
-			t.Fatalf("known Disabled gate changed %s data to %q, want existing CA preserved", name, got)
-		}
-	}
 }
