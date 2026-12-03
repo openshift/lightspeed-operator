@@ -3,6 +3,7 @@ package rhokp
 import (
 	"context"
 	"fmt"
+	"path"
 	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
@@ -52,6 +53,11 @@ func GenerateDeployment(r reconciler.Reconciler, ctx context.Context, cr *olsv1a
 		return nil, err
 	}
 
+	configMapVersion, err := utils.GetConfigMapResourceVersion(r, ctx, utils.RHOKPIpv6ListenConfigMapName)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", utils.ErrGetRHOKPIpv6ListenConfigMap, err)
+	}
+
 	tlsVolumeDefaultMode := utils.VolumeRestrictedMode
 
 	// Use ephemeral-storage from resolved resources (CRD override or default).
@@ -78,6 +84,9 @@ func GenerateDeployment(r reconciler.Reconciler, ctx context.Context, cr *olsv1a
 			Template: corev1.PodTemplateSpec{
 				ObjectMeta: metav1.ObjectMeta{
 					Labels: selectorLabels(),
+					Annotations: map[string]string{
+						utils.RHOKPListenConfigMapVersionAnnotation: configMapVersion,
+					},
 				},
 				Spec: corev1.PodSpec{
 					SecurityContext: &corev1.PodSecurityContext{
@@ -108,6 +117,12 @@ func GenerateDeployment(r reconciler.Reconciler, ctx context.Context, cr *olsv1a
 									ReadOnly:  true,
 								},
 								{
+									Name:      utils.RHOKPIpv6ListenVolumeName,
+									MountPath: path.Join(utils.RHOKPHttpdConfDPath, utils.RHOKPIpv6ListenConfigMapKey),
+									SubPath:   utils.RHOKPIpv6ListenConfigMapKey,
+									ReadOnly:  true,
+								},
+								{
 									Name:      utils.RHOKPSolrDataVolumeName,
 									MountPath: utils.RHOKPSolrDataMountPath,
 								},
@@ -134,6 +149,16 @@ func GenerateDeployment(r reconciler.Reconciler, ctx context.Context, cr *olsv1a
 						},
 					},
 					Volumes: []corev1.Volume{
+						{
+							Name: utils.RHOKPIpv6ListenVolumeName,
+							VolumeSource: corev1.VolumeSource{
+								ConfigMap: &corev1.ConfigMapVolumeSource{
+									LocalObjectReference: corev1.LocalObjectReference{
+										Name: utils.RHOKPIpv6ListenConfigMapName,
+									},
+								},
+							},
+						},
 						{
 							Name: utils.RHOKPTLSVolumeName,
 							VolumeSource: corev1.VolumeSource{
@@ -178,13 +203,18 @@ func solrProbeHandler() corev1.ProbeHandler {
 	}}}
 }
 
-// UpdateDeployment updates the RHOKP Deployment when the pod spec or TLS Secret changes.
+// UpdateDeployment updates the RHOKP Deployment when the pod spec, listener ConfigMap, or TLS Secret changes.
 func UpdateDeployment(r reconciler.Reconciler, ctx context.Context, existingDeployment, desiredDeployment *appsv1.Deployment) error {
 	utils.SetDefaults_Deployment(desiredDeployment)
 	changed := !utils.DeploymentSpecEqual(&existingDeployment.Spec, &desiredDeployment.Spec, false)
 
 	if existingDeployment.Annotations[utils.RHOKPTLSSecretResourceVersionAnnotation] !=
 		desiredDeployment.Annotations[utils.RHOKPTLSSecretResourceVersionAnnotation] {
+		changed = true
+	}
+
+	if existingDeployment.Spec.Template.Annotations[utils.RHOKPListenConfigMapVersionAnnotation] !=
+		desiredDeployment.Spec.Template.Annotations[utils.RHOKPListenConfigMapVersionAnnotation] {
 		changed = true
 	}
 

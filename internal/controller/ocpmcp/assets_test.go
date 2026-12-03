@@ -35,6 +35,7 @@ var _ = Describe("OpenShift MCP Server assets", func() {
 
 		toml := cm.Data[utils.OpenShiftMCPServerConfigFilename]
 		Expect(toml).To(ContainSubstring(fmt.Sprintf(`port = "%d"`, utils.OpenShiftMCPServerHTTPSPort)))
+		Expect(toml).To(ContainSubstring(`bind_address = "::"`))
 		Expect(toml).To(ContainSubstring(fmt.Sprintf(`tls_cert = "%s"`, path.Join(utils.OpenShiftMCPServerTLSMountPath, "tls.crt"))))
 		Expect(toml).To(ContainSubstring(fmt.Sprintf(`tls_key = "%s"`, path.Join(utils.OpenShiftMCPServerTLSMountPath, "tls.key"))))
 		// Both filters must stay disabled, otherwise openshift-mcp-server-rhel9 build-time

@@ -34,6 +34,7 @@ var configTOML = fmt.Sprintf(`# Denied resources prevent the MCP server from acc
 # Toolsets are pinned explicitly so upstream default changes do not affect OLS.
 
 port = "%d"
+bind_address = "::"
 tls_cert = "%s"
 tls_key = "%s"
 read_only = false

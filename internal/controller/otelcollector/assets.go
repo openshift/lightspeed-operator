@@ -301,8 +301,8 @@ func buildCollectorConfigYAML(cr *olsv1alpha1.OLSConfig) ([]byte, error) {
 		"receivers": map[string]interface{}{
 			"otlp": map[string]interface{}{
 				"protocols": map[string]interface{}{
-					"grpc": otlpGRPCEndpoint("0.0.0.0:4317"),
-					"http": otlpHTTPEndpoint("0.0.0.0:4318"),
+					"grpc": otlpGRPCEndpoint("[::]:4317"),
+					"http": otlpHTTPEndpoint("[::]:4318"),
 				},
 			},
 		},
@@ -510,7 +510,7 @@ func dataCollectionFileExporterConfig() map[string]interface{} {
 func collectorExtensions() map[string]interface{} {
 	return map[string]interface{}{
 		"health_check": map[string]interface{}{
-			"endpoint": fmt.Sprintf("0.0.0.0:%d", utils.OtelCollectorHealthCheckPort),
+			"endpoint": fmt.Sprintf("[::]:%d", utils.OtelCollectorHealthCheckPort),
 		},
 		"file_storage": map[string]interface{}{
 			"directory":        utils.OtelCollectorFileStorageMountPath,
@@ -521,7 +521,7 @@ func collectorExtensions() map[string]interface{} {
 			},
 		},
 		"postgres_admin": map[string]interface{}{
-			"endpoint":          fmt.Sprintf("0.0.0.0:%d", utils.OtelCollectorAdminPort),
+			"endpoint":          fmt.Sprintf("[::]:%d", utils.OtelCollectorAdminPort),
 			"connection_string": postgresConnectionStringRef,
 			"schema":            "templogs",
 			"logs_table":        "logs",
@@ -529,7 +529,7 @@ func collectorExtensions() map[string]interface{} {
 			"tls_key_file":      utils.OtelCollectorServingCertTLSKeyFile,
 		},
 		utils.OtelCollectorHTTPSMetricsExtension: map[string]interface{}{
-			"endpoint":      fmt.Sprintf("0.0.0.0:%d", utils.OtelCollectorMetricsPort),
+			"endpoint":      fmt.Sprintf("[::]:%d", utils.OtelCollectorMetricsPort),
 			"upstream":      utils.OtelCollectorMetricsUpstreamURL,
 			"tls_cert_file": utils.OtelCollectorServingCertTLSFile,
 			"tls_key_file":  utils.OtelCollectorServingCertTLSKeyFile,
