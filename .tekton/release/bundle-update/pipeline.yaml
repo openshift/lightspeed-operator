@@ -170,7 +170,7 @@ spec:
             script: |
               cd repo
               git add -A -- related_images.json bundle Makefile config/agentic config/manifests/bases/lightspeed-operator.clusterserviceversion.yaml
-              git commit -m "Update related_images and bundle with snapshot $(params.snapshot)"
+              git commit -m "Bundle update: Update related_images and bundle with snapshot $(params.snapshot)"
               git rev-parse HEAD | tee $(results.commit-id.path)
               git config credential.helper '!f() { sleep 1; echo "username=git"; echo "password=$GITHUB_TOKEN"; }; f'
               git push --force fork $(params.forkBranch)
