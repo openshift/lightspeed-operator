@@ -1279,7 +1279,7 @@ spec:
                         valueFrom:
                           fieldRef:
                             fieldPath: metadata.namespace
-                    image: registry.redhat.io/openshift-lightspeed/lightspeed-agentic-rhel9-operator@sha256:bde1811c95ad2604aac645bb7a0ec080ea22df2f933cbe7476cea1247fe90edd
+                    image: registry.redhat.io/openshift-lightspeed/lightspeed-agentic-rhel9-operator@sha256:f22a8534dfb68b05efa08f60797fb6d20fb5080d64dfd4103310623d587ae88e
                     imagePullPolicy: IfNotPresent
                     livenessProbe:
                       httpGet:
@@ -1362,14 +1362,14 @@ spec:
                       - --cert-dir=/etc/tls/private
                       - --dataverse-exporter-image=registry.redhat.io/lightspeed-core/dataverse-exporter-rhel9@sha256:dfa181d43993dce0e47c6717a10c09e5c5ee9142c65bb3f0bcb5864189b76ce8
                       - --postgres-image=registry.redhat.io/rhel9/postgresql-16@sha256:42f385ac3c9b8913426da7c57e70bc6617cd237aaf697c667f6385a8c0b0118b
-                      - --service-image=registry.redhat.io/openshift-lightspeed/lightspeed-service-api-rhel9@sha256:e7ba49cd88dc56e91f8360d448dac7a3c0a9b89d1dea68d8d94bf0236d211cdc
-                      - --console-image=registry.redhat.io/openshift-lightspeed/lightspeed-console-plugin-rhel9@sha256:265add52eb24b34fead4ab65a8b62c36539b5cca27c1dcb33720ee54f7801a20
+                      - --service-image=registry.redhat.io/openshift-lightspeed/lightspeed-service-api-rhel9@sha256:7285f2d5a41e15200e611e3d062d229a1bc96a304cb6e59b6baf17f13667cce7
+                      - --console-image=registry.redhat.io/openshift-lightspeed/lightspeed-console-plugin-rhel9@sha256:0179b2f70b29933ce6a26f7602887c79705686de03badd77ab4d564160c19ebc
                       - --openshift-mcp-server-image=registry.redhat.io/openshift-mcp/openshift-mcp-server-rhel9@sha256:a551fd58f7b2a7505a76ba2109ae5a8f031606605490c9c68d60f91f502f6fe5
-                      - --otel-collector-image=registry.redhat.io/openshift-lightspeed/otelcol-lightspeed-rhel9@sha256:0a8943392a6d7f5c59bc6490ab4c82a9ce1e3960afce286b31b5d79c3e276a68
+                      - --otel-collector-image=registry.redhat.io/openshift-lightspeed/otelcol-lightspeed-rhel9@sha256:b2287cf98b7d7c5424822a5154c3e4db0fb20dd07afa9f60bb089cc8defbdaad
                       - --rhokp-image=registry.redhat.io/offline-knowledge-portal/rhokp-rhel9@sha256:541b04ab7cc6d5995d50e754fe36c179dd9c1d2a1d74d304b8318746d340ea76
                       - --agentic-console-image=registry.redhat.io/openshift-lightspeed/lightspeed-agentic-console-rhel9@sha256:7b722eecf9ff38455bd9d5ff48c606736362fb064fdbc7065464e14dbd1268a7
-                      - --alerts-adapter-image=registry.redhat.io/openshift-lightspeed/lightspeed-agentic-alerts-adapter-rhel9@sha256:f1a83f3feb4636c24955db74b2e9469f480994a3626ce62435e6b785fdca1576
-                      - --agentic-sandbox-image=registry.redhat.io/openshift-lightspeed/lightspeed-agentic-sandbox-rhel9@sha256:d5c7e929f74389baf024e43f6dbb3a546ab6143225ee9cd0811199b3f1ff88b4
+                      - --alerts-adapter-image=registry.redhat.io/openshift-lightspeed/lightspeed-agentic-alerts-adapter-rhel9@sha256:f0c313de9769219f04ddbbad9fde04ef330cc21937201e94015fd17fa8a3e3aa
+                      - --agentic-sandbox-image=registry.redhat.io/openshift-lightspeed/lightspeed-agentic-sandbox-rhel9@sha256:104a92d95b610bed60389b8f98f6a3af940596307a0233325a90de30e557507c
                     command:
                       - /manager
                     env:
@@ -1377,7 +1377,7 @@ spec:
                         valueFrom:
                           fieldRef:
                             fieldPath: metadata.annotations['olm.targetNamespaces']
-                    image: registry.redhat.io/openshift-lightspeed/lightspeed-rhel9-operator@sha256:af2a2c8953285391a2786300bc6cba6c2f0c96b28b6e87497d37649c2c502938
+                    image: registry.redhat.io/openshift-lightspeed/lightspeed-rhel9-operator@sha256:354e161914827b1ec7ae11a642a122e5716f773869a1bf637f30736c988eb3df
                     imagePullPolicy: Always
                     livenessProbe:
                       httpGet:
@@ -1563,22 +1563,22 @@ spec:
     - name: lightspeed-postgresql
       image: registry.redhat.io/rhel9/postgresql-16@sha256:42f385ac3c9b8913426da7c57e70bc6617cd237aaf697c667f6385a8c0b0118b
     - name: lightspeed-service-api
-      image: registry.redhat.io/openshift-lightspeed/lightspeed-service-api-rhel9@sha256:e7ba49cd88dc56e91f8360d448dac7a3c0a9b89d1dea68d8d94bf0236d211cdc
+      image: registry.redhat.io/openshift-lightspeed/lightspeed-service-api-rhel9@sha256:7285f2d5a41e15200e611e3d062d229a1bc96a304cb6e59b6baf17f13667cce7
     - name: lightspeed-console-plugin
-      image: registry.redhat.io/openshift-lightspeed/lightspeed-console-plugin-rhel9@sha256:265add52eb24b34fead4ab65a8b62c36539b5cca27c1dcb33720ee54f7801a20
+      image: registry.redhat.io/openshift-lightspeed/lightspeed-console-plugin-rhel9@sha256:0179b2f70b29933ce6a26f7602887c79705686de03badd77ab4d564160c19ebc
     - name: lightspeed-operator
-      image: registry.redhat.io/openshift-lightspeed/lightspeed-rhel9-operator@sha256:af2a2c8953285391a2786300bc6cba6c2f0c96b28b6e87497d37649c2c502938
+      image: registry.redhat.io/openshift-lightspeed/lightspeed-rhel9-operator@sha256:354e161914827b1ec7ae11a642a122e5716f773869a1bf637f30736c988eb3df
     - name: openshift-mcp-server
       image: registry.redhat.io/openshift-mcp/openshift-mcp-server-rhel9@sha256:a551fd58f7b2a7505a76ba2109ae5a8f031606605490c9c68d60f91f502f6fe5
     - name: lightspeed-otel-collector
-      image: registry.redhat.io/openshift-lightspeed/otelcol-lightspeed-rhel9@sha256:0a8943392a6d7f5c59bc6490ab4c82a9ce1e3960afce286b31b5d79c3e276a68
+      image: registry.redhat.io/openshift-lightspeed/otelcol-lightspeed-rhel9@sha256:b2287cf98b7d7c5424822a5154c3e4db0fb20dd07afa9f60bb089cc8defbdaad
     - name: rhokp
       image: registry.redhat.io/offline-knowledge-portal/rhokp-rhel9@sha256:541b04ab7cc6d5995d50e754fe36c179dd9c1d2a1d74d304b8318746d340ea76
     - name: lightspeed-agentic-operator
-      image: registry.redhat.io/openshift-lightspeed/lightspeed-agentic-rhel9-operator@sha256:bde1811c95ad2604aac645bb7a0ec080ea22df2f933cbe7476cea1247fe90edd
+      image: registry.redhat.io/openshift-lightspeed/lightspeed-agentic-rhel9-operator@sha256:f22a8534dfb68b05efa08f60797fb6d20fb5080d64dfd4103310623d587ae88e
     - name: lightspeed-agentic-console-plugin
       image: registry.redhat.io/openshift-lightspeed/lightspeed-agentic-console-rhel9@sha256:7b722eecf9ff38455bd9d5ff48c606736362fb064fdbc7065464e14dbd1268a7
     - name: lightspeed-agentic-alerts-adapter
-      image: registry.redhat.io/openshift-lightspeed/lightspeed-agentic-alerts-adapter-rhel9@sha256:f1a83f3feb4636c24955db74b2e9469f480994a3626ce62435e6b785fdca1576
+      image: registry.redhat.io/openshift-lightspeed/lightspeed-agentic-alerts-adapter-rhel9@sha256:f0c313de9769219f04ddbbad9fde04ef330cc21937201e94015fd17fa8a3e3aa
     - name: lightspeed-agentic-sandbox
-      image: registry.redhat.io/openshift-lightspeed/lightspeed-agentic-sandbox-rhel9@sha256:d5c7e929f74389baf024e43f6dbb3a546ab6143225ee9cd0811199b3f1ff88b4
+      image: registry.redhat.io/openshift-lightspeed/lightspeed-agentic-sandbox-rhel9@sha256:104a92d95b610bed60389b8f98f6a3af940596307a0233325a90de30e557507c
