@@ -97,8 +97,8 @@
   },
   {
     "name": "lightspeed-operator-bundle",
-    "image": "registry.redhat.io/openshift-lightspeed/lightspeed-operator-bundle@sha256:6be1346e04a7d72767cb3e4cb996ae5fbd6bcba246d266b6ba169ede43dd05f2",
-    "revision": "e14343eb19edf4eb25c303a160d1d3ed04cba1af",
+    "image": "registry.redhat.io/openshift-lightspeed/lightspeed-operator-bundle@sha256:9f83950ec898d098cf6b67fc079330295475785e1b23a1bdc669c2849af3cc4e",
+    "revision": "c76f171e927b4c67e185afa6e4b1f8809479d169",
     "snapshot_component": "ols-bundle",
     "snapshot_source": "bundle",
     "konflux_prefix": "quay.io/redhat-user-workloads/crt-nshift-lightspeed-tenant/ols-bundle",
