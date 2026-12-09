@@ -130,7 +130,7 @@ require (
 )
 
 require (
-	github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring v0.95.1
+	github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring v0.95.2
 	github.com/spf13/cobra v1.10.2
 	go.podman.io/image/v5 v5.42.1
 	k8s.io/cli-runtime v0.37.2
