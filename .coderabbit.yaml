@@ -29,7 +29,6 @@ reviews:
     - '!**/*.log'
     - '!lightspeed-catalog-4.*/**'
     - '!lightspeed-catalog-4.*.Dockerfile'
-    - '!lightspeed-catalog.Dockerfile'
     - '!related_images.json'
     - '!hack/boilerplate.go.txt'
 
