@@ -13,17 +13,17 @@
   },
   {
     "name": "lightspeed-service-api",
-    "image": "registry.redhat.io/openshift-lightspeed/lightspeed-service-api-rhel9@sha256:dadc6221ff3ab6e31b5e15f2a193a00d97c9e83fdac1887fcacc31dacf2bbf45",
+    "image": "registry.redhat.io/openshift-lightspeed/lightspeed-service-api-rhel9@sha256:903e90a24f2458c86859461f63ef8b5d3bfb4733dd5cb39f03c9f97711f4f380",
     "operator_arg": "service-image",
     "snapshot_component": "lightspeed-service",
     "konflux_prefix": "quay.io/redhat-user-workloads/crt-nshift-lightspeed-tenant/ols/lightspeed-service",
     "stable_prefix": "registry.redhat.io/openshift-lightspeed/lightspeed-service-api-rhel9",
-    "revision": "2ea1df2452f471dbd35084a2ee1458b5f8d1e5e8"
+    "revision": "dd38339a9922e7e1b2027f6f4f8de5ddf7eceea3"
   },
   {
     "name": "lightspeed-console-plugin",
-    "image": "registry.redhat.io/openshift-lightspeed/lightspeed-console-plugin-rhel9@sha256:0179b2f70b29933ce6a26f7602887c79705686de03badd77ab4d564160c19ebc",
-    "revision": "2d61138c72efeefad9ed7f4eba84833b5dc0b3a0",
+    "image": "registry.redhat.io/openshift-lightspeed/lightspeed-console-plugin-rhel9@sha256:f8ae404f1979ac6ab44448fb6a9f07654cf3e8f3055475614d85fbd7f7af37f9",
+    "revision": "66f01e5d233dc9918079a17e2c08f43a240f6883",
     "operator_arg": "console-image",
     "snapshot_component": "lightspeed-console",
     "konflux_prefix": "quay.io/redhat-user-workloads/crt-nshift-lightspeed-tenant/ols/lightspeed-console",
@@ -31,8 +31,8 @@
   },
   {
     "name": "lightspeed-operator",
-    "image": "registry.redhat.io/openshift-lightspeed/lightspeed-rhel9-operator@sha256:066f26f4aeb7baed67ba530667476585198e66c7f69f41d70d3ecb274920988f",
-    "revision": "a093b4af81a7fecf2ad0d4c79a69c9e62fe0e68b",
+    "image": "registry.redhat.io/openshift-lightspeed/lightspeed-rhel9-operator@sha256:cfe45a7f44ba8ab53adaf23cac2ee1e9dbe7c6b35266d1b168e3e3fb1bd5a5a2",
+    "revision": "140763796cc9c2dae22694c85301ff11ba0d2c19",
     "operator_target": "image",
     "snapshot_component": "lightspeed-operator",
     "konflux_prefix": "quay.io/redhat-user-workloads/crt-nshift-lightspeed-tenant/ols/lightspeed-operator",
@@ -47,8 +47,8 @@
   },
   {
     "name": "lightspeed-otel-collector",
-    "image": "registry.redhat.io/openshift-lightspeed/otelcol-lightspeed-rhel9@sha256:c49daa0898f5bb49973b86b201138e7011eef5af0fdd203254b10aadb540a19e",
-    "revision": "d0b946ca45f88ee731deeb530d0a4fcecbbbf008",
+    "image": "registry.redhat.io/openshift-lightspeed/otelcol-lightspeed-rhel9@sha256:cb5e6162a53cfa58024e1938221510a1d851706cd1279914591f43c2e1bd0840",
+    "revision": "23bf5632756189d1ab7cd364e5cce666d654f931",
     "operator_arg": "otel-collector-image",
     "snapshot_component": "lightspeed-otel-collector",
     "konflux_prefix": "quay.io/redhat-user-workloads/crt-nshift-lightspeed-tenant/lightspeed-otel-collector",
@@ -62,16 +62,16 @@
   },
   {
     "name": "lightspeed-agentic-operator",
-    "image": "registry.redhat.io/openshift-lightspeed/lightspeed-agentic-rhel9-operator@sha256:bd526f0fc0e172555c7270af980b4df69e8c4de54a2551e1c994633c31707e18",
-    "revision": "06eead9451934b256300d30c104f06771856ed5c",
+    "image": "registry.redhat.io/openshift-lightspeed/lightspeed-agentic-rhel9-operator@sha256:e898bb5910967d7cc6a556acb8a8f1a30b4ef76e5e14df5c1979bca0b0d3cfa0",
+    "revision": "7d64c848fd792ad61dfddab662789ce3fe57f0c5",
     "snapshot_component": "lightspeed-agentic-operator",
     "konflux_prefix": "quay.io/redhat-user-workloads/crt-nshift-lightspeed-tenant/lightspeed-agentic-operator",
     "stable_prefix": "registry.redhat.io/openshift-lightspeed/lightspeed-agentic-rhel9-operator"
   },
   {
     "name": "lightspeed-agentic-console-plugin",
-    "image": "registry.redhat.io/openshift-lightspeed/lightspeed-agentic-console-rhel9@sha256:7b722eecf9ff38455bd9d5ff48c606736362fb064fdbc7065464e14dbd1268a7",
-    "revision": "0f7db2047b7904b27a65663713d9d931bff9ba41",
+    "image": "registry.redhat.io/openshift-lightspeed/lightspeed-agentic-console-rhel9@sha256:8e5e06c4af256dfdbd217a822c0c0132228e0b281e0603f15d178167bdc05ef9",
+    "revision": "79eb45a5f0a2c5900e543923b2cb15ce19eb28f3",
     "operator_arg": "agentic-console-image",
     "snapshot_component": "lightspeed-agentic-console",
     "konflux_prefix": "quay.io/redhat-user-workloads/crt-nshift-lightspeed-tenant/lightspeed-agentic-console",
@@ -79,8 +79,8 @@
   },
   {
     "name": "lightspeed-agentic-alerts-adapter",
-    "image": "registry.redhat.io/openshift-lightspeed/lightspeed-agentic-alerts-adapter-rhel9@sha256:e61f4615d811714f5acc0fa96834923e8e36fa53a1e62518582fa071281be7ec",
-    "revision": "9ece05b59f38894384e0dd9e48e5e6c6d30c57ff",
+    "image": "registry.redhat.io/openshift-lightspeed/lightspeed-agentic-alerts-adapter-rhel9@sha256:45caeea69c12189670480268c626be0493a4860ad9ee0bf24915ac1dfa6cf6e0",
+    "revision": "31646c0362e76ec43cd780a818998c25ff04521a",
     "operator_arg": "alerts-adapter-image",
     "snapshot_component": "lightspeed-agentic-alerts-adapter",
     "konflux_prefix": "quay.io/redhat-user-workloads/crt-nshift-lightspeed-tenant/lightspeed-agentic-alerts-adapter",
