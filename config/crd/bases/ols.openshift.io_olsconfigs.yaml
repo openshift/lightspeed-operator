@@ -1894,9 +1894,9 @@ spec:
                         x-kubernetes-validations:
                         - message: must be an absolute HTTPS URL with a hostname and
                             without spaces, quotes or backslashes
-                          rule: isURL(self) && url(self).getScheme() == 'https' &&
-                            url(self).getHostname() != '' && !self.contains(' ') &&
-                            !self.contains('"') && !self.contains('\\')
+                          rule: isURL(self) && self.startsWith('https://') && url(self).getHostname()
+                            != '' && !self.contains(' ') && !self.contains('"') &&
+                            !self.contains('\\')
                       prometheusURL:
                         description: |-
                           HTTPS URL used by the OpenShift MCP server for Prometheus queries.
@@ -1905,9 +1905,9 @@ spec:
                         x-kubernetes-validations:
                         - message: must be an absolute HTTPS URL with a hostname and
                             without spaces, quotes or backslashes
-                          rule: isURL(self) && url(self).getScheme() == 'https' &&
-                            url(self).getHostname() != '' && !self.contains(' ') &&
-                            !self.contains('"') && !self.contains('\\')
+                          rule: isURL(self) && self.startsWith('https://') && url(self).getHostname()
+                            != '' && !self.contains(' ') && !self.contains('"') &&
+                            !self.contains('\\')
                       timeout:
                         default: 60
                         description: Timeout for the MCP Kube server in seconds, default

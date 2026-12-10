@@ -180,6 +180,31 @@ var _ = Describe("OLSConfig Reconciler Helper Functions", Ordered, func() {
 		})
 	})
 
+	DescribeTable("validates MCP metrics URL overrides at admission", func(prometheusURL, alertmanagerURL string, accepted bool) {
+		cr.Spec.OLSConfig.MCPKubeServerConfig = &olsv1alpha1.MCPKubeServerConfiguration{
+			PrometheusURL:   prometheusURL,
+			AlertmanagerURL: alertmanagerURL,
+		}
+		err := k8sClient.Create(ctx, cr)
+		if accepted {
+			Expect(err).NotTo(HaveOccurred())
+		} else {
+			Expect(apierrors.IsInvalid(err)).To(BeTrue(), "expected admission to reject the URL, got %v", err)
+		}
+	},
+		Entry("accepts HTTPS overrides", "https://thanos.example:9091/query", "https://alerts.example:9094", true),
+		Entry("rejects HTTP for Prometheus", "http://thanos.example", "", false),
+		Entry("rejects uppercase HTTPS for Prometheus", "HTTPS://thanos.example", "", false),
+		Entry("rejects a space for Prometheus", "https://thanos.example/a b", "", false),
+		Entry("rejects a quote for Prometheus", `https://thanos.example/a"b`, "", false),
+		Entry("rejects a backslash for Prometheus", `https://thanos.example/a\b`, "", false),
+		Entry("rejects HTTP for Alertmanager", "", "http://alerts.example", false),
+		Entry("rejects uppercase HTTPS for Alertmanager", "", "HTTPS://alerts.example", false),
+		Entry("rejects a space for Alertmanager", "", "https://alerts.example/a b", false),
+		Entry("rejects a quote for Alertmanager", "", `https://alerts.example/a"b`, false),
+		Entry("rejects a backslash for Alertmanager", "", `https://alerts.example/a\b`, false),
+	)
+
 	Describe("terminalTTL admission validation", func() {
 		DescribeTable("accepts only positive whole days", func(days int32, accepted bool) {
 			cr.Spec.AgenticOLS = &olsv1alpha1.AgenticOLSSpec{TerminalTTL: &days}

@@ -1894,7 +1894,7 @@ spec:
                         x-kubernetes-validations:
                         - message: must be an absolute HTTPS URL with a hostname and
                             without spaces, quotes or backslashes
-                          rule: isURL(self) && url(self).getScheme() == 'https' &&
+                          rule: isURL(self) && self.startsWith('https://') &&
                             url(self).getHostname() != '' && !self.contains(' ') &&
                             !self.contains('"') && !self.contains('\\')
                       prometheusURL:
@@ -1905,7 +1905,7 @@ spec:
                         x-kubernetes-validations:
                         - message: must be an absolute HTTPS URL with a hostname and
                             without spaces, quotes or backslashes
-                          rule: isURL(self) && url(self).getScheme() == 'https' &&
+                          rule: isURL(self) && self.startsWith('https://') &&
                             url(self).getHostname() != '' && !self.contains(' ') &&
                             !self.contains('"') && !self.contains('\\')
                       timeout:
