@@ -393,6 +393,18 @@ type MCPKubeServerConfiguration struct {
 	// +kubebuilder:validation:Minimum=5
 	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Timeout (seconds)"
 	Timeout int `json:"timeout,omitempty"`
+	// HTTPS URL used by the OpenShift MCP server for Prometheus queries.
+	// When omitted, the in-cluster Thanos Querier is used.
+	// +kubebuilder:validation:Optional
+	// +kubebuilder:validation:XValidation:rule=`isURL(self) && self.startsWith('https://') && url(self).getHostname() != '' && !self.contains(' ') && !self.contains('"') && !self.contains('\\')`,message="must be an absolute HTTPS URL with a hostname and without spaces, quotes or backslashes"
+	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Prometheus URL"
+	PrometheusURL string `json:"prometheusURL,omitempty"`
+	// HTTPS URL used by the OpenShift MCP server for Alertmanager requests.
+	// When omitted, the in-cluster Alertmanager is used.
+	// +kubebuilder:validation:Optional
+	// +kubebuilder:validation:XValidation:rule=`isURL(self) && self.startsWith('https://') && url(self).getHostname() != '' && !self.contains(' ') && !self.contains('"') && !self.contains('\\')`,message="must be an absolute HTTPS URL with a hostname and without spaces, quotes or backslashes"
+	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Alertmanager URL"
+	AlertmanagerURL string `json:"alertmanagerURL,omitempty"`
 }
 
 // RAGSpec defines a BYOK RAG database (container image and index path).

@@ -410,6 +410,16 @@ spec:
         path: ols.mcpKubeServerConfig
         x-descriptors:
         - urn:alm:descriptor:com.tectonic.ui:advanced
+      - description: |-
+          HTTPS URL used by the OpenShift MCP server for Alertmanager requests.
+          When omitted, the in-cluster Alertmanager is used.
+        displayName: Alertmanager URL
+        path: ols.mcpKubeServerConfig.alertmanagerURL
+      - description: |-
+          HTTPS URL used by the OpenShift MCP server for Prometheus queries.
+          When omitted, the in-cluster Thanos Querier is used.
+        displayName: Prometheus URL
+        path: ols.mcpKubeServerConfig.prometheusURL
       - description: Timeout for the MCP Kube server in seconds, default is 60
         displayName: Timeout (seconds)
         path: ols.mcpKubeServerConfig.timeout
@@ -516,7 +526,6 @@ spec:
             - tls.crt: Server certificate (PEM format) - REQUIRED
             - tls.key: Private key (PEM format) - REQUIRED
             - ca.crt: CA certificate for console proxy trust (PEM format) - OPTIONAL
-
 
           If ca.crt is not provided, the OpenShift Console proxy will use the default system trust store.
         displayName: TLS Certificate Secret Reference
