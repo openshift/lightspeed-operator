@@ -51,6 +51,11 @@ The operator enforces security boundaries through RBAC, network policies, pod se
 15b. The OTel exporter receives the cluster proxy environment variables and runs with the restricted security context. Its projected auth volume is read-only; only `/state` is writable by the exporter.
    - [PLANNED: OLS-4493] The Collector container keeps the cluster proxy environment variables and the restricted security context; the projected auth volume and trusted CA bundle are read-only, and the Collector needs no new writable path.
 
+### PQC TLS and FIPS
+15c. [PLANNED: OLS-4170] Operator-managed inbound TLS endpoints participate in product-wide ML-KEM validation defined by parent `ols/.ai/spec/what/pqc-tls.md`. The operator must preserve existing FIPS-capable behavior while ML-KEM validation is introduced.
+15d. [PLANNED: OLS-4170] PQC ML-KEM and FIPS are mutually exclusive until the UBI/OpenSSL stack used by OLS supports both together. Validation results must state whether they were collected in FIPS or non-FIPS mode; a non-FIPS ML-KEM pass must not be presented as FIPS evidence.
+15e. [PLANNED: OLS-4170] No RBAC, NetworkPolicy, pod-security-context, or credential-handling rule is relaxed to satisfy ML-KEM scans. Scanner access must use test/CI plumbing or existing allowed paths rather than broadening production security policy.
+
 ### OpenShift MCP Server Security
 16. The shipped OpenShift MCP server is configured via a TOML config file (`read_only = false`, `disable_destructive = false`, denied Secret/RBAC resources) so the LLM can use core write tools (e.g. `resources_create_or_update`, `pods_delete`) while secret data stays blocked at the server level. The standalone MCP Deployment (`ocpmcp`) does not pass `--read-only` on the command line; `read_only = false` and `disable_destructive = false` in TOML override the RHEL image build defaults of `ReadOnly: true` and `DisableDestructive: true`. Omitting `disable_destructive` silently hides every `destructiveHint` tool (OLS-4630).
 17. The denied resources are configured in the `openshift-mcp-server-config` ConfigMap as a TOML config with entries blocking `core/v1/secrets`, `rbac.authorization.k8s.io/v1/roles`, `rbac.authorization.k8s.io/v1/rolebindings`, `rbac.authorization.k8s.io/v1/clusterroles`, and `rbac.authorization.k8s.io/v1/clusterrolebindings`.
@@ -83,3 +88,4 @@ Security behavior is not directly user-configurable beyond the TLS and network-r
 |---|---|
 | OLS-4324 | Validate the implemented opt-in local alerts-adapter egress policy's destinations and service translation on a target cluster before release. |
 | OLS-4493 | The Collector container receives the projected ServiceAccount token and trusted CA bundle for the in-Collector `dataverse` exporter; the OTel sidecar and its volumes are removed. See [`data-collection.md`](data-collection.md). |
+| OLS-4170 | Validate ML-KEM/PQC behavior for inbound TLS endpoints without weakening FIPS-capable operation; document FIPS/PQC mutual exclusion until UBI 10. |

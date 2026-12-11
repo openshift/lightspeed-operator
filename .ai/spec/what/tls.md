@@ -36,6 +36,13 @@ The operator manages TLS certificates for all inter-component communication and 
  3. Per-provider TLS security profiles can be configured via `spec.llm.providers[].tlsSecurityProfile` for outgoing connections to LLM providers.
  4. The operator's own metrics endpoint TLS profile follows the same logic as the backend: CR-specified profile, or fallback to the cluster API server's profile.
 
+### PQC TLS / ML-KEM Validation
+
+ 1. [PLANNED: OLS-4170] Operator-managed inbound TLS endpoints MUST be included in the product-wide ML-KEM validation inventory in the parent `ols` spec `what/pqc-tls.md`. This includes the app-server Service, operator metrics/webhook endpoints when present, PostgreSQL, console plugin, agentic console plugin, OTel Collector, standalone RHOKP, and the opt-in operator-managed alerts adapter. When the standalone OpenShift MCP server is deployed in `openshift-lightspeed`, OLS includes it in the namespace-level scan target set, but endpoint-specific ML-KEM validation for the OpenShift MCP server binary is owned by the OpenShift MCP team.
+ 2. [PLANNED: OLS-4170] The operator MUST NOT treat service-ca certificate usage as proof of ML-KEM support. Service-ca provides certificate issuance and rotation; key-exchange capability depends on the serving runtime and image TLS library.
+ 3. [PLANNED: OLS-4170] Release validation MUST provide a dedicated cluster-deployed namespace scan for `openshift-lightspeed`, preferably as a Konflux integration test associated with the bundle component. The gate installs the bundle under test, deploys scan target operands with an `OLSConfig` profile, runs `tls-scanner` with `PQC_CHECK=true`, and records each Service/port, serving image/runtime class, TLS profile, FIPS mode, enabled profile, and pass/fail/omitted result. This gate is separate from operator `bundle-e2e`; the existing `lightspeed-service` Prow `make tls-scan` remains local FastAPI/Uvicorn coverage only.
+ 4. [PLANNED: OLS-4170] No new `OLSConfig` field is introduced for ML-KEM. Existing TLS security profile resolution and certificate-source behavior remain unchanged.
+
 ### Certificate Rotation
 
  1. Service-ca certificates are automatically rotated by the service-ca operator. The operator's watchers detect the Secret data change and trigger a deployment rolling restart via the `ols.openshift.io/force-reload` pod template annotation.
@@ -73,4 +80,5 @@ The operator manages TLS certificates for all inter-component communication and 
 
 ## Planned Changes
 
+- [PLANNED: OLS-4170] Add ML-KEM/PQC validation for operator-managed inbound TLS endpoints using a dedicated cluster-deployed namespace scan, preferably a Konflux integration test associated with the bundle component; document service-ca/runtime boundaries and FIPS mutual exclusion in the parent spec.
 - [PLANNED: new classic-operator ticket] Publish the resolved provider-egress TLS values and additional CA ConfigMap reference through the existing agentic handoff.
