@@ -7,7 +7,7 @@ require (
 	github.com/go-logr/logr v1.4.4
 	github.com/onsi/ginkgo/v2 v2.35.0
 	github.com/onsi/gomega v1.44.0
-	github.com/openshift/client-go v0.0.0-20261109191322-505de3dc15d7
+	github.com/openshift/client-go v0.0.0-20261117110410-e591d492769c
 	k8s.io/api v0.37.3
 	k8s.io/apimachinery v0.37.3
 	k8s.io/client-go v0.37.3
