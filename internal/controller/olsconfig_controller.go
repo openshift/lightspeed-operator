@@ -802,10 +802,12 @@ func (r *OLSConfigReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 		return ctrl.Result{}, err
 	}
 
-	// 2. Reconcile operator-level resources before finalizer handling so newly
-	// created OLSConfig resources install the AgenticRun admission guard without
-	// waiting for the finalizer follow-up reconcile.
-	if err := r.reconcileOperatorResources(ctx); err != nil {
+	// 2. Reconcile the AgenticRun admission guard before finalizer handling so
+	// newly created OLSConfig resources install it without waiting for the
+	// finalizer follow-up reconcile. Do not run all operator-resource
+	// reconciliation here: some operator assets depend on the operator Deployment
+	// and historically run after finalizer handling.
+	if err := r.ReconcileAgenticRunCreatorAdmissionPolicy(ctx); err != nil {
 		return ctrl.Result{}, err
 	}
 
@@ -835,9 +837,14 @@ func (r *OLSConfigReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 		r.activeVersion.Store(&version)
 	}
 
+	// 4. Reconcile operator-level resources
+	if err := r.reconcileOperatorResources(ctx); err != nil {
+		return ctrl.Result{}, err
+	}
+
 	r.Logger.Info("reconciliation starts", "olsconfig generation", olsconfig.Generation)
 
-	// 4. Annotate external resources
+	// 5. Annotate external resources
 	if err := r.annotateExternalResources(ctx, olsconfig); err != nil {
 		r.Logger.Error(err, "Failed to annotate external resources")
 		r.markNotReadyFromExternalValidation(ctx, olsconfig, err)
