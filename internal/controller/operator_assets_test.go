@@ -50,7 +50,7 @@ var _ = Describe("App server assets", func() {
 		})
 
 		It("should create a strict creator policy and binding", func() {
-			err := r.reconcileOperatorResources(context.Background())
+			err := r.ReconcileAgenticRunCreatorAdmissionPolicy(context.Background())
 			Expect(err).To(BeNil())
 
 			policy := &admissionregistrationv1.ValidatingAdmissionPolicy{}
