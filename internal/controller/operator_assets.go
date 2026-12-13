@@ -12,6 +12,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -85,6 +86,10 @@ func (r *OLSConfigReconciler) ReconcileAgenticRunCreatorAdmissionPolicy(ctx cont
 	desiredPolicy := r.generateAgenticRunCreatorAdmissionPolicy()
 	foundPolicy := &admissionregistrationv1.ValidatingAdmissionPolicy{}
 	if err := r.Get(ctx, client.ObjectKey{Name: desiredPolicy.Name}, foundPolicy); err != nil {
+		if meta.IsNoMatchError(err) {
+			r.Logger.Info("ValidatingAdmissionPolicy API is not available, skipping AgenticRun creator admission policy")
+			return nil
+		}
 		if !errors.IsNotFound(err) {
 			return fmt.Errorf("failed to get AgenticRun creator ValidatingAdmissionPolicy: %w", err)
 		}
@@ -104,6 +109,10 @@ func (r *OLSConfigReconciler) ReconcileAgenticRunCreatorAdmissionPolicy(ctx cont
 	desiredBinding := r.generateAgenticRunCreatorAdmissionPolicyBinding()
 	foundBinding := &admissionregistrationv1.ValidatingAdmissionPolicyBinding{}
 	if err := r.Get(ctx, client.ObjectKey{Name: desiredBinding.Name}, foundBinding); err != nil {
+		if meta.IsNoMatchError(err) {
+			r.Logger.Info("ValidatingAdmissionPolicyBinding API is not available, skipping AgenticRun creator admission policy binding")
+			return nil
+		}
 		if !errors.IsNotFound(err) {
 			return fmt.Errorf("failed to get AgenticRun creator ValidatingAdmissionPolicyBinding: %w", err)
 		}

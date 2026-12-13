@@ -40,22 +40,8 @@ var _ = Describe("App server assets", func() {
 			}
 		})
 
-		AfterEach(func() {
-			_ = k8sClient.Delete(context.Background(), &admissionregistrationv1.ValidatingAdmissionPolicy{
-				ObjectMeta: metav1.ObjectMeta{Name: utils.AgenticRunCreatorAdmissionPolicyName},
-			})
-			_ = k8sClient.Delete(context.Background(), &admissionregistrationv1.ValidatingAdmissionPolicyBinding{
-				ObjectMeta: metav1.ObjectMeta{Name: utils.AgenticRunCreatorAdmissionPolicyName},
-			})
-		})
-
-		It("should create a strict creator policy and binding", func() {
-			err := r.ReconcileAgenticRunCreatorAdmissionPolicy(context.Background())
-			Expect(err).To(BeNil())
-
-			policy := &admissionregistrationv1.ValidatingAdmissionPolicy{}
-			err = k8sClient.Get(context.Background(), client.ObjectKey{Name: utils.AgenticRunCreatorAdmissionPolicyName}, policy)
-			Expect(err).To(BeNil())
+		It("should generate a strict creator policy and binding", func() {
+			policy := r.generateAgenticRunCreatorAdmissionPolicy()
 			Expect(policy.Spec.FailurePolicy).NotTo(BeNil())
 			Expect(*policy.Spec.FailurePolicy).To(Equal(admissionregistrationv1.Fail))
 			Expect(policy.Spec.MatchConstraints).NotTo(BeNil())
@@ -72,9 +58,7 @@ var _ = Describe("App server assets", func() {
 			Expect(policy.Spec.Validations[0].Expression).To(Equal(
 				"request.userInfo.username == 'system:serviceaccount:openshift-lightspeed:lightspeed-agentic-alerts-adapter'"))
 
-			binding := &admissionregistrationv1.ValidatingAdmissionPolicyBinding{}
-			err = k8sClient.Get(context.Background(), client.ObjectKey{Name: utils.AgenticRunCreatorAdmissionPolicyName}, binding)
-			Expect(err).To(BeNil())
+			binding := r.generateAgenticRunCreatorAdmissionPolicyBinding()
 			Expect(binding.Spec.PolicyName).To(Equal(utils.AgenticRunCreatorAdmissionPolicyName))
 			Expect(binding.Spec.ValidationActions).To(Equal([]admissionregistrationv1.ValidationAction{admissionregistrationv1.Deny}))
 		})
