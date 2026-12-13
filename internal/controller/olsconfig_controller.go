@@ -147,6 +147,9 @@ const finalizerCleanupTimeout = 3 * time.Minute
 // AgenticRun API for alerts adapter ClusterRole (operator must hold permissions it grants to operands)
 // +kubebuilder:rbac:groups=agentic.openshift.io,resources=agenticruns,verbs=get;list;create
 // +kubebuilder:rbac:groups=agentic.openshift.io,resources=agenticolsconfigs,verbs=get
+// Admission policy for AgenticRun creator restrictions
+// +kubebuilder:rbac:groups=admissionregistration.k8s.io,resources=validatingadmissionpolicies;validatingadmissionpolicybindings,verbs=create;list;watch
+// +kubebuilder:rbac:groups=admissionregistration.k8s.io,resources=validatingadmissionpolicies;validatingadmissionpolicybindings,resourceNames=agentic.openshift.io-agenticrun-creator,verbs=get;update;delete
 // Alertmanager API for alerts adapter RoleBinding to monitoring-alertmanager-view (operator must hold permissions it grants)
 // +kubebuilder:rbac:groups=monitoring.coreos.com,resources=alertmanagers/api,resourceNames=main,verbs=get;list
 // +kubebuilder:rbac:groups=rbac.authorization.k8s.io,namespace=system,resources=roles;rolebindings,verbs=get;list;watch;create;update;patch;delete
@@ -300,6 +303,10 @@ func (r *OLSConfigReconciler) reconcileOperatorResources(ctx context.Context) er
 		utils.OperatorReconcileFuncs{
 			Name: "network policy for operator",
 			Fn:   r.ReconcileNetworkPolicyForOperator,
+		},
+		utils.OperatorReconcileFuncs{
+			Name: "AgenticRun creator admission policy",
+			Fn:   r.ReconcileAgenticRunCreatorAdmissionPolicy,
 		})
 
 	for _, reconcileFunc := range operatorReconcileFuncs {
@@ -795,7 +802,14 @@ func (r *OLSConfigReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 		return ctrl.Result{}, err
 	}
 
-	// 2. Handle the finalizer before version gating. Explicit OLSConfig deletion
+	// 2. Reconcile operator-level resources before finalizer handling so newly
+	// created OLSConfig resources install the AgenticRun admission guard without
+	// waiting for the finalizer follow-up reconcile.
+	if err := r.reconcileOperatorResources(ctx); err != nil {
+		return ctrl.Result{}, err
+	}
+
+	// 3. Handle the finalizer before version gating. Explicit OLSConfig deletion
 	// must clean up owned resources regardless of whether ClusterVersion is readable.
 	finalizerResult, err := r.handleFinalizer(ctx, req, olsconfig)
 	if finalizerResult != nil {
@@ -819,11 +833,6 @@ func (r *OLSConfigReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 	ctx = utils.WithAgenticVersion(ctx, version)
 	if version.Major != "" {
 		r.activeVersion.Store(&version)
-	}
-
-	// 3. Reconcile operator-level resources
-	if err := r.reconcileOperatorResources(ctx); err != nil {
-		return ctrl.Result{}, err
 	}
 
 	r.Logger.Info("reconciliation starts", "olsconfig generation", olsconfig.Generation)
