@@ -20,7 +20,8 @@ import (
 
 // configTOML is the openshift-mcp-server runtime config.
 // Denied resources keep Secret (and RBAC) data out of the LLM path; toolsets are pinned
-// so upstream default changes do not affect OLS. Observability metrics uses in-cluster Thanos/Alertmanager.
+// so upstream default changes do not affect OLS. Observability metrics uses in-cluster Thanos/Alertmanager
+// unless overridden via spec.ols.mcpKubeServerConfig.prometheusURL / alertmanagerURL.
 // NetObserv is always configured; the OCP MCP server's compatibility filters control tool visibility.
 // read_only = false and disable_destructive = false are required: openshift-mcp-server-rhel9 sets
 // ReadOnly=true and DisableDestructive=true in build-time defaults. read_only=true exposes only
@@ -28,7 +29,8 @@ import (
 // pods_run. disable_destructive=true hides tools annotated destructiveHint=true
 // (resources_create_or_update, resources_delete, pods_delete, pods_exec, helm_uninstall, ...).
 // Omitting either hides those tools from tools/list.
-var configTOML = fmt.Sprintf(`# Denied resources prevent the MCP server from accessing these Kubernetes resource types.
+func configTOML(prometheusURL, alertmanagerURL string) string {
+	return fmt.Sprintf(`# Denied resources prevent the MCP server from accessing these Kubernetes resource types.
 # This ensures secret data never reaches the LLM through the shipped MCP server.
 # User-brought MCP servers (spec.mcpServers) are the user's responsibility to secure.
 # Toolsets are pinned explicitly so upstream default changes do not affect OLS.
@@ -51,17 +53,39 @@ group = "rbac.authorization.k8s.io"
 version = "v1"
 
 [toolset_configs."observability/metrics"]
-prometheus_url = "https://thanos-querier.openshift-monitoring.svc.cluster.local:9091"
-alertmanager_url = "https://alertmanager-main.openshift-monitoring.svc.cluster.local:9094"
+prometheus_url = "%s"
+alertmanager_url = "%s"
 # Query-safety PromQL checks (not RBAC). "!tsdb" disables TSDB-dependent guardrails that
 # OpenShift Thanos Querier often lacks (/api/v1/status/tsdb); other guardrails stay on.
 # Auth still uses the caller's bearer token forwarded to Thanos/Alertmanager.
 guardrails = "!tsdb"
 `,
-	utils.OpenShiftMCPServerHTTPSPort,
-	path.Join(utils.OpenShiftMCPServerTLSMountPath, "tls.crt"),
-	path.Join(utils.OpenShiftMCPServerTLSMountPath, "tls.key"),
+		utils.OpenShiftMCPServerHTTPSPort,
+		path.Join(utils.OpenShiftMCPServerTLSMountPath, "tls.crt"),
+		path.Join(utils.OpenShiftMCPServerTLSMountPath, "tls.key"),
+		prometheusURL,
+		alertmanagerURL,
+	)
+}
+
+const (
+	defaultPrometheusURL   = "https://thanos-querier.openshift-monitoring.svc.cluster.local:9091"
+	defaultAlertmanagerURL = "https://alertmanager-main.openshift-monitoring.svc.cluster.local:9094"
 )
+
+// metricsURLs returns the effective Prometheus and Alertmanager URLs; each override is independent.
+func metricsURLs(cr *olsv1alpha1.OLSConfig) (string, string) {
+	prometheusURL, alertmanagerURL := defaultPrometheusURL, defaultAlertmanagerURL
+	if c := cr.Spec.OLSConfig.MCPKubeServerConfig; c != nil {
+		if c.PrometheusURL != "" {
+			prometheusURL = c.PrometheusURL
+		}
+		if c.AlertmanagerURL != "" {
+			alertmanagerURL = c.AlertmanagerURL
+		}
+	}
+	return prometheusURL, alertmanagerURL
+}
 
 func selectorLabels() map[string]string {
 	return map[string]string{
@@ -85,6 +109,7 @@ func GenerateServiceAccount(r reconciler.Reconciler, cr *olsv1alpha1.OLSConfig) 
 
 // GenerateConfigMap generates the TOML ConfigMap for openshift-mcp-server.
 func GenerateConfigMap(r reconciler.Reconciler, cr *olsv1alpha1.OLSConfig) (*corev1.ConfigMap, error) {
+	prometheusURL, alertmanagerURL := metricsURLs(cr)
 	cm := &corev1.ConfigMap{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      utils.OpenShiftMCPServerConfigCmName,
@@ -92,7 +117,7 @@ func GenerateConfigMap(r reconciler.Reconciler, cr *olsv1alpha1.OLSConfig) (*cor
 			Labels:    selectorLabels(),
 		},
 		Data: map[string]string{
-			utils.OpenShiftMCPServerConfigFilename: configTOML,
+			utils.OpenShiftMCPServerConfigFilename: configTOML(prometheusURL, alertmanagerURL),
 		},
 	}
 	if err := controllerutil.SetControllerReference(cr, cm, r.GetScheme()); err != nil {

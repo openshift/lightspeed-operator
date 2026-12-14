@@ -171,7 +171,13 @@ Inline in `GenerateConsoleUIConfigMap()`:
 - TLS cert/key from `/var/cert/tls.crt` and `/var/cert/tls.key`
 
 ### MCP Server Config (TOML)
-Inline in `ocpmcp` package `configTOML` constant:
+In `ocpmcp`, `GenerateConfigMap` calls `metricsURLs(cr)` to select each endpoint independently,
+then passes both URLs to `configTOML(prometheusURL, alertmanagerURL)`. The excerpt below shows the defaults.
+
+`configTOML` inserts the URLs into double-quoted TOML strings without escaping them.
+For each override, CRD CEL validation requires a valid URL with a literal `https://` prefix
+and a hostname, and rejects spaces, double quotes, and backslashes.
+
 ```toml
 read_only = false
 disable_destructive = false
@@ -184,6 +190,11 @@ kind = "Secret"
 [[denied_resources]]
 group = "rbac.authorization.k8s.io"
 version = "v1"
+
+[toolset_configs."observability/metrics"]
+prometheus_url = "https://thanos-querier.openshift-monitoring.svc.cluster.local:9091"
+alertmanager_url = "https://alertmanager-main.openshift-monitoring.svc.cluster.local:9094"
+guardrails = "!tsdb"
 ```
 Both filter flags must be set explicitly. `openshift-mcp-server-rhel9` ships build-time
 defaults `ReadOnly=true` and `DisableDestructive=true`. `read_only = true` exposes only
@@ -235,6 +246,8 @@ PostgreSQL schemas isolate data from different components within the same databa
 | RHOKP image | `--rhokp-image` flag | Standalone RHOKP Deployment image; default from `related_images.json` (`rhokp`); listed in bundle `relatedImages` |
 | ROSA product | Console brand + Infrastructure topology (detected at operator startup) | `OLS_ROSA_PRODUCT` env var on app-server when brand is `ROSA` (not in config YAML). `External` → HCP product; otherwise Classic. Omitted on detection failure or non-ROSA. |
 | MCP servers | CR `spec.mcpServers[]` + `spec.ols.introspectionEnabled` | Feature gated by `MCPServer` gate |
+| MCP metrics `prometheus_url` | CR `spec.ols.mcpKubeServerConfig.prometheusURL` | Defaults to the in-cluster Thanos Querier |
+| MCP metrics `alertmanager_url` | CR `spec.ols.mcpKubeServerConfig.alertmanagerURL` | Defaults to the in-cluster Alertmanager |
 | Tool filtering | CR `spec.ols.toolFilteringConfig` | Feature gated by `ToolFiltering` gate; requires MCP servers |
 | Proxy config | CR `spec.ols.proxyConfig` | Proxy URL + optional CA cert configmap |
 | Query filters | CR `spec.ols.queryFilters[]` | Regex patterns for content filtering |

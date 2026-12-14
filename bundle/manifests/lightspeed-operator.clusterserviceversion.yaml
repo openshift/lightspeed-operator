@@ -465,6 +465,16 @@ spec:
           - description: Timeout for the MCP Kube server in seconds, default is 60
             displayName: Timeout (seconds)
             path: ols.mcpKubeServerConfig.timeout
+          - description: |-
+              HTTPS URL used by the OpenShift MCP server for Prometheus queries.
+              When omitted, the in-cluster Thanos Querier is used.
+            displayName: Prometheus URL
+            path: ols.mcpKubeServerConfig.prometheusURL
+          - description: |-
+              HTTPS URL used by the OpenShift MCP server for Alertmanager requests.
+              When omitted, the in-cluster Alertmanager is used.
+            displayName: Alertmanager URL
+            path: ols.mcpKubeServerConfig.alertmanagerURL
           - description: Proxy settings for connecting to external servers, such as LLM providers.
             displayName: Proxy Settings
             path: ols.proxyConfig

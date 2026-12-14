@@ -57,6 +57,38 @@ var _ = Describe("OpenShift MCP Server assets", func() {
 		Expect(strings.Count(toml, "[[denied_resources]]")).To(Equal(2))
 	})
 
+	It("should override only the Prometheus URL when prometheusURL is set", func() {
+		testCR.Spec.OLSConfig.MCPKubeServerConfig = &olsv1alpha1.MCPKubeServerConfiguration{
+			PrometheusURL: "https://rbac-query-proxy.open-cluster-management-observability.svc:8443",
+		}
+		cm, err := GenerateConfigMap(testReconcilerInstance, testCR)
+		Expect(err).NotTo(HaveOccurred())
+		toml := cm.Data[utils.OpenShiftMCPServerConfigFilename]
+		Expect(toml).To(ContainSubstring(`prometheus_url = "https://rbac-query-proxy.open-cluster-management-observability.svc:8443"`))
+		Expect(toml).To(ContainSubstring(`alertmanager_url = "https://alertmanager-main.openshift-monitoring.svc.cluster.local:9094"`))
+		Expect(toml).To(ContainSubstring(`guardrails = "!tsdb"`))
+	})
+
+	It("should override only the Alertmanager URL when alertmanagerURL is set", func() {
+		testCR.Spec.OLSConfig.MCPKubeServerConfig = &olsv1alpha1.MCPKubeServerConfiguration{
+			AlertmanagerURL: "https://alertmanager.open-cluster-management-observability.svc:9095",
+		}
+		cm, err := GenerateConfigMap(testReconcilerInstance, testCR)
+		Expect(err).NotTo(HaveOccurred())
+		toml := cm.Data[utils.OpenShiftMCPServerConfigFilename]
+		Expect(toml).To(ContainSubstring(`prometheus_url = "https://thanos-querier.openshift-monitoring.svc.cluster.local:9091"`))
+		Expect(toml).To(ContainSubstring(`alertmanager_url = "https://alertmanager.open-cluster-management-observability.svc:9095"`))
+	})
+
+	It("should generate the default TOML when mcpKubeServerConfig sets no URL overrides", func() {
+		defaultCM, err := GenerateConfigMap(testReconcilerInstance, testCR)
+		Expect(err).NotTo(HaveOccurred())
+		testCR.Spec.OLSConfig.MCPKubeServerConfig = &olsv1alpha1.MCPKubeServerConfiguration{Timeout: 120}
+		cm, err := GenerateConfigMap(testReconcilerInstance, testCR)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(cm.Data).To(Equal(defaultCM.Data))
+	})
+
 	It("should generate the Service with HTTPS port and serving-cert annotation", func() {
 		svc, err := GenerateService(testReconcilerInstance, testCR)
 		Expect(err).NotTo(HaveOccurred())

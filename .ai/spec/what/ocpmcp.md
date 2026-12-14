@@ -93,6 +93,8 @@ Operator tests cover default TOML, security regressions, idempotence, and intros
 |---|---|
 | `spec.ols.introspectionEnabled` | Enable/disable standalone MCP (`*bool`, default true) |
 | `spec.ols.mcpKubeServerConfig.timeout` | Timeout seconds for the built-in openshift MCP entry in olsconfig |
+| `spec.ols.mcpKubeServerConfig.prometheusURL` | Optional HTTPS Prometheus URL override for the metrics toolset (rules 29–32) |
+| `spec.ols.mcpKubeServerConfig.alertmanagerURL` | Optional HTTPS Alertmanager URL override for the metrics toolset (rules 29–32) |
 | `spec.ols.deployment.mcpServer` | Standalone MCP `Config` (replicas forced to 1; resources, tolerations, nodeSelector configurable) |
 | `--openshift-mcp-server-image` | MCP container image override |
 
@@ -103,7 +105,7 @@ Operator tests cover default TOML, security regressions, idempotence, and intros
 3. The `openshift-mcp-server` image is shipped by the OCP MCP team from `registry.redhat.io/openshift-mcp/openshift-mcp-server-rhel9`. OLS does not build or release this image. Digest/tag updates track the OCP MCP team's releases; bump `related_images.json` and regenerate the bundle when a new release is available.
 4. Agentic/sandbox reuse of the MCP Service URL is published in the handoff ConfigMap; the MCP client CA Secret is owned by appserver when introspection is enabled — see `agentic-sandbox-profile.md`. Optional auto-injection into agent runs remains deferred (OLS-3594).
 
-### Metrics endpoint overrides [PLANNED: OLS-4973]
+### Metrics endpoint overrides
 
 29. Administrators can independently override the Prometheus and Alertmanager URLs through two optional, typed OLSConfig fields. Only HTTPS URLs are accepted. Omitting or removing either field retains or restores that endpoint's in-cluster default from rule 17 without changing the other endpoint.
 30. The operator reconciles the effective URLs into `openshift-mcp-server-config` as `prometheus_url` and `alertmanager_url`. Overrides persist across reconciliation and restarts. With neither override set, the generated TOML and rollout behavior are unchanged.
@@ -114,6 +116,5 @@ Operator tests cover default TOML, security regressions, idempotence, and intros
 
 | Ticket | Summary |
 |---|---|
-| [OLS-4973](https://redhat.atlassian.net/browse/OLS-4973) | Independent HTTPS endpoint overrides for the metrics toolset (rules 29–32). |
 | [OLS-4391](https://redhat.atlassian.net/browse/OLS-4391) | NetObserv defaults and OCP MCP server compatibility filtering (rules 21–28); rationale in [decision 0001](../decisions/0001-netobserv-api-presence-gating.md). |
 | OLS-3594 | Deferred optional agentic auto-injection. |
