@@ -35,7 +35,7 @@ func TestHubImageGeneration(t *testing.T) {
 			adapter = image
 		}
 	}
-	if hub["operator_arg"] != "hub-image" || hub["operator_target"] != "" || hub["snapshot_component"] != "lightspeed-hub" {
+	if hub["operator_arg"] != "" || hub["operator_target"] != "" || hub["snapshot_component"] != "lightspeed-hub" {
 		t.Fatalf("invalid hub operand metadata: %v", hub)
 	}
 	for _, image := range []map[string]string{hub, adapter} {
@@ -78,11 +78,12 @@ func TestHubImageGeneration(t *testing.T) {
 			if strings.Contains(string(data), "__REPLACE_") {
 				t.Fatal("unresolved image placeholder")
 			}
+			if strings.Contains(string(data), "--hub-image") {
+				t.Fatal("deployment patch must omit --hub-image until the pinned Classic image supports it")
+			}
 			for _, image := range selected {
-				if image["name"] == hub["name"] || image["name"] == adapter["name"] {
-					if strings.Count(string(data), "--"+image["operator_arg"]+"="+image["image"]) != 1 {
-						t.Fatalf("missing/duplicate image argument: %s", data)
-					}
+				if image["name"] == adapter["name"] && strings.Count(string(data), "--alerts-adapter-image="+image["image"]) != 1 {
+					t.Fatalf("missing/duplicate alerts adapter image argument: %s", data)
 				}
 			}
 		})
@@ -132,22 +133,22 @@ func TestHubImageGeneration(t *testing.T) {
 		if count != 1 {
 			t.Fatalf("expected exactly one %s related image, got %d", image["name"], count)
 		}
-		count = 0
-		for _, deployment := range csv.Spec.Install.Spec.Deployments {
-			if deployment.Name != "lightspeed-operator-controller-manager" {
-				continue
-			}
-			for _, container := range deployment.Spec.Template.Spec.Containers {
-				for _, arg := range container.Args {
-					if arg == "--"+image["operator_arg"]+"="+image["image"] {
-						count++
-					}
+	}
+	adapterArgs := 0
+	for _, deployment := range csv.Spec.Install.Spec.Deployments {
+		for _, container := range deployment.Spec.Template.Spec.Containers {
+			for _, arg := range container.Args {
+				if arg == "--hub-image" || strings.HasPrefix(arg, "--hub-image=") {
+					t.Fatalf("%s must omit --hub-image until the pinned Classic image supports it", deployment.Name)
+				}
+				if deployment.Name == "lightspeed-operator-controller-manager" && arg == "--alerts-adapter-image="+adapter["image"] {
+					adapterArgs++
 				}
 			}
 		}
-		if count != 1 {
-			t.Fatalf("missing/duplicate Classic image argument for %s", image["name"])
-		}
+	}
+	if adapterArgs != 1 {
+		t.Fatalf("expected exactly one Classic alerts adapter image argument, got %d", adapterArgs)
 	}
 }
 
@@ -173,7 +174,7 @@ printf '%s\n' '{"spec":{"components":[{"name":"lightspeed-hub","containerImage":
 				if image["name"] != "lightspeed-hub" {
 					continue
 				}
-				if image["image"] != prefix+"@sha256:"+strings.Repeat("a", 64) || image["revision"] != strings.Repeat("b", 40) || image["operator_arg"] != "hub-image" {
+				if image["image"] != prefix+"@sha256:"+strings.Repeat("a", 64) || image["revision"] != strings.Repeat("b", 40) || image["operator_arg"] != "" {
 					t.Fatalf("hub snapshot metadata lost: %v", image)
 				}
 				return
