@@ -90,6 +90,7 @@ var _ = Describe("App server assets", func() {
 			Expect(err).NotTo(HaveOccurred())
 			olsConfigExpected := utils.AppSrvConfigFile{
 				OLSConfig: utils.OLSConfig{
+					ExecutorScratchDir:  "/app-root/ols-scratch",
 					ToolOutputRedaction: true,
 					Guardrails: utils.GuardrailsConfig{
 						ToolResultInspection: utils.ToolResultInspectionConfig{Enabled: true},
@@ -190,6 +191,14 @@ var _ = Describe("App server assets", func() {
 			Expect(reasoning["thinking_budget"].Raw).To(MatchJSON("5000"))
 			Expect(reasoning["effort"].Raw).To(MatchJSON(`"high"`))
 			Expect(reasoning["nested"].Raw).To(MatchJSON(`{"key":"value"}`))
+		})
+
+		It("should configure the service scratch directory", func() {
+			cm, err := GenerateOLSConfigMap(testReconcilerInstance, context.TODO(), cr)
+			Expect(err).NotTo(HaveOccurred())
+			var content map[string]interface{}
+			Expect(yaml.Unmarshal([]byte(cm.Data[utils.OLSConfigFilename]), &content)).To(Succeed())
+			Expect(content["ols_config"]).To(HaveKeyWithValue("executor_scratch_dir", "/app-root/ols-scratch"))
 		})
 
 		It("should default tool-result inspection to enabled in service configuration", func() {
@@ -869,7 +878,7 @@ var _ = Describe("App server assets", func() {
 				},
 			}))
 			Expect(dep.Spec.Template.Spec.Containers[0].Env).To(Equal(expectedAppServerEnv()))
-			Expect(dep.Spec.Template.Spec.Containers[0].VolumeMounts).To(ConsistOf(get10RequiredVolumeMounts()))
+			Expect(dep.Spec.Template.Spec.Containers[0].VolumeMounts).To(ConsistOf(withScratchMount(get10RequiredVolumeMounts())))
 			Expect(dep.Spec.Template.Spec.Containers[0].Resources).To(Equal(corev1.ResourceRequirements{
 				Requests: corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("500m"), corev1.ResourceMemory: resource.MustParse("1Gi")},
 				Claims:   []corev1.ResourceClaim{},
@@ -893,7 +902,7 @@ var _ = Describe("App server assets", func() {
 				Requests: corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("50m"), corev1.ResourceMemory: resource.MustParse("64Mi")},
 				Claims:   []corev1.ResourceClaim{},
 			}))
-			Expect(len(dep.Spec.Template.Spec.Volumes)).To(Equal(12))
+			Expect(len(dep.Spec.Template.Spec.Volumes)).To(Equal(13))
 			Expect(dep.Spec.Selector.MatchLabels).To(Equal(utils.GenerateAppServerSelectorLabels()))
 
 			By("generate deployment without data collector when telemetry pull secret does not exist")
@@ -915,8 +924,8 @@ var _ = Describe("App server assets", func() {
 				},
 			}))
 			Expect(dep.Spec.Template.Spec.Containers[0].Env).To(Equal(expectedAppServerEnv()))
-			Expect(dep.Spec.Template.Spec.Containers[0].VolumeMounts).To(ConsistOf(get8RequiredVolumeMounts()))
-			Expect(len(dep.Spec.Template.Spec.Volumes)).To(Equal(10))
+			Expect(dep.Spec.Template.Spec.Containers[0].VolumeMounts).To(ConsistOf(withScratchMount(get8RequiredVolumeMounts())))
+			Expect(len(dep.Spec.Template.Spec.Volumes)).To(Equal(11))
 
 			By("generate deployment without data collector when telemetry pull secret does not contain telemetry token")
 			utils.CreateTelemetryPullSecret(ctx, k8sClient, false)
@@ -938,8 +947,8 @@ var _ = Describe("App server assets", func() {
 				},
 			}))
 			Expect(dep.Spec.Template.Spec.Containers[0].Env).To(Equal(expectedAppServerEnv()))
-			Expect(dep.Spec.Template.Spec.Containers[0].VolumeMounts).To(ConsistOf(get8RequiredVolumeMounts()))
-			Expect(len(dep.Spec.Template.Spec.Volumes)).To(Equal(10))
+			Expect(dep.Spec.Template.Spec.Containers[0].VolumeMounts).To(ConsistOf(withScratchMount(get8RequiredVolumeMounts())))
+			Expect(len(dep.Spec.Template.Spec.Volumes)).To(Equal(11))
 			utils.DeleteTelemetryPullSecret(ctx, k8sClient)
 		})
 
@@ -1644,7 +1653,7 @@ var _ = Describe("App server assets", func() {
 			}))
 			Expect(dep.Spec.Template.Spec.Containers[0].Env).To(Equal(expectedAppServerEnv()))
 			Expect(dep.Spec.Template.Spec.Containers[0].VolumeMounts).To(ConsistOf(
-				append(get7RequiredVolumeMounts(),
+				append(withScratchMount(get7RequiredVolumeMounts()),
 					corev1.VolumeMount{
 						Name:      "ols-user-data",
 						ReadOnly:  false,
@@ -2179,6 +2188,10 @@ var _ = Describe("App server assets", func() {
 	})
 })
 
+func withScratchMount(mounts []corev1.VolumeMount) []corev1.VolumeMount {
+	return append(mounts, corev1.VolumeMount{Name: "ols-scratch", MountPath: "/app-root/ols-scratch"})
+}
+
 func get7RequiredVolumeMounts() []corev1.VolumeMount {
 	return []corev1.VolumeMount{
 		{
@@ -2309,6 +2322,7 @@ func get7RequiredVolumes() []corev1.Volume {
 				},
 			},
 		},
+		{Name: "ols-scratch", VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{SizeLimit: resource.NewQuantity(1<<30, resource.BinarySI)}}},
 		{
 			Name: utils.TmpVolumeName,
 			VolumeSource: corev1.VolumeSource{

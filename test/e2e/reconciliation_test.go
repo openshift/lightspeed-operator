@@ -1,7 +1,9 @@
 package e2e
 
 import (
+	"context"
 	"fmt"
+	"os/exec"
 	"path"
 	"time"
 
@@ -83,6 +85,16 @@ var _ = Describe("Reconciliation From OLSConfig CR", Ordered, func() {
 		// The first RHOKP image pull can take several minutes on a fresh cluster.
 		err = client.WaitForDeploymentRolloutWithTimeout(deployment, 15*time.Minute)
 		Expect(err).NotTo(HaveOccurred())
+
+		By("writing and removing a scratch file as the OLS container user")
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		output, execErr := exec.CommandContext(ctx, "oc", "--kubeconfig", client.kubeconfigPath, //nolint:gosec // test helper: oc exec
+			"-n", OLSNameSpace, "exec", "deployment/"+AppServerDeploymentName,
+			"-c", utils.OLSAppServerContainerName, "--", "sh", "-ec",
+			`f=$(mktemp /app-root/ols-scratch/probe.XXXXXX); trap 'rm -f "$f"' EXIT; printf '%s' scratch > "$f"; test "$(cat "$f")" = scratch; rm "$f"; test ! -e "$f"`,
+		).CombinedOutput()
+		Expect(execErr).NotTo(HaveOccurred(), "%s", output)
 
 		By("exposing its HTTPS port in a service")
 		service := &corev1.Service{
