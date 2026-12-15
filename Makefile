@@ -134,9 +134,9 @@ AGENTIC_OPERATOR_COMMIT ?= 7d64c848fd792ad61dfddab662789ce3fe57f0c5
 sync-agentic-crds: ## Sync agentic CRDs and RBAC from the pinned lightspeed-agentic-operator commit.
 	AGENTIC_OPERATOR_REPO=$(AGENTIC_OPERATOR_REPO) AGENTIC_OPERATOR_REF=$(AGENTIC_OPERATOR_REF) AGENTIC_OPERATOR_COMMIT=$(AGENTIC_OPERATOR_COMMIT) ./hack/sync_agentic_manifests.sh
 
-# Set the default pin only after the OLS-4659 schema has been reviewed.
+# Explicit sync follows upstream main unless a branch or full SHA is supplied.
 HUB_REPO ?= https://github.com/openshift/lightspeed-hub.git
-HUB_COMMIT ?=
+HUB_COMMIT ?= main
 
 .PHONY: sync-hub-crds
 sync-hub-crds: export HUB_REPO := $(HUB_REPO)

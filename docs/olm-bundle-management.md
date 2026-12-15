@@ -63,24 +63,20 @@ All operand resources (deployments, services) are still created in `openshift-li
 under `config/hub/crd/bases/`. It does not edit the CSV, generate the bundle,
 install APIs, or activate the hub. It requires Git, Python 3 and PyYAML.
 
-1. Select a reviewed full commit SHA from `openshift/lightspeed-hub` containing
-   the OLS-4659 lifecycle/status and MCE-only schemas. There is intentionally
-   no default pin yet. To test work in progress, use a branch name instead,
-   e.g. `make sync-hub-crds HUB_COMMIT=ols-4659` (set `HUB_REPO` for a fork).
-   The tool prints the resolved SHA and reads both CRDs from that commit.
-   The branch can move; use the printed SHA to reproduce the sync.
-2. Run `make sync-hub-crds HUB_COMMIT=<full-sha>`. For an offline sync add
-   `HUB_REPO=/absolute/path/to/lightspeed-hub` containing that commit. Both
-   files must identify the expected cluster-scoped CRDs before either is copied.
-   Sync preserves upstream schemas verbatim; it does not validate custom resource fields.
-3. Review the schema diff against OLS-4659, including status and finalizer
-   compatibility. Run `make test-hub-sync` for the offline sync tests. Once
-   approved for integration, pin the full SHA (not a branch) in `HUB_COMMIT` in the Makefile and re-run the
-   sync; it should produce byte-identical files. Repeat this review for bumps.
+1. Run `make sync-hub-crds` to stage both CRDs from upstream `main`. The
+   tool prints the resolved commit SHA. To select a different branch or
+   reproduce a sync, pass `HUB_COMMIT=<branch-or-full-sha>`. For an offline
+   sync, add `HUB_REPO=/absolute/path/to/lightspeed-hub`.
+2. Review the schema changes, including status and finalizer compatibility.
+   Both files must identify the expected cluster-scoped CRDs before either is
+   copied. Sync preserves upstream schemas verbatim; it does not validate
+   custom resource fields. Run `make test-hub-sync` for the offline sync tests.
+3. Record the full source SHA when committing a CRD update. The checked-in
+   CRDs in OLS-4430 came from `1268d0ddc18162cf99bdd59f5085a83b41702ab8`.
 
-Bundle inclusion and CSV ownership are a separate integration step after the
-first pin is agreed. Validate the OLS-4659 API contract against the shipped
-CRDs at that step. Keep normal bundle builds independent of upstream fetches.
+`make bundle` includes the staged files via `config/manifests/kustomization.yaml`
+without fetching upstream. Verify both owned entries in the generated CSV and
+validate the OLS-4659 API contract against the shipped CRDs before release.
 
 ### When to Regenerate Bundle
 

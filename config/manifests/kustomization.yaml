@@ -4,6 +4,7 @@ resources:
 - bases/lightspeed-operator.clusterserviceversion.yaml
 - ../default
 - ../agentic
+- ../hub/crd
 - ../samples
 - ../scorecard
 
