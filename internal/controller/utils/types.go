@@ -256,6 +256,8 @@ type ModelConfig struct {
 }
 
 type OLSConfig struct {
+	// Writable pod-local storage for the service's per-query work.
+	ExecutorScratchDir string `json:"executor_scratch_dir,omitempty"`
 	// Tool-output redaction policy, enabled unless explicitly disabled.
 	ToolOutputRedaction bool `json:"tool_output_redaction"`
 	// Guardrails configuration for untrusted model inputs and outputs.

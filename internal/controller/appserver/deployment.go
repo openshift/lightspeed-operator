@@ -44,6 +44,11 @@ func getOLSDataCollectorResources(cr *olsv1alpha1.OLSConfig) *corev1.ResourceReq
 	)
 }
 
+const (
+	executorScratchVolume = "ols-scratch"
+	executorScratchPath   = "/app-root/ols-scratch"
+)
+
 func appServerEnv(r reconciler.Reconciler, cr *olsv1alpha1.OLSConfig) []corev1.EnvVar {
 	env := append(utils.GetProxyEnvVars(), corev1.EnvVar{
 		Name:  "OLS_CONFIG_FILE",
@@ -386,6 +391,14 @@ func GenerateOLSDeployment(r reconciler.Reconciler, cr *olsv1alpha1.OLSConfig) (
 				EmptyDir: &corev1.EmptyDirVolumeSource{},
 			},
 		},
+		corev1.Volume{
+			Name: executorScratchVolume,
+			VolumeSource: corev1.VolumeSource{
+				EmptyDir: &corev1.EmptyDirVolumeSource{
+					SizeLimit: resource.NewQuantity(1<<30, resource.BinarySI),
+				},
+			},
+		},
 	)
 
 	if len(cr.Spec.OLSConfig.RAG) > 0 {
@@ -500,9 +513,11 @@ func GenerateOLSDeployment(r reconciler.Reconciler, cr *olsv1alpha1.OLSConfig) (
 							ImagePullPolicy: corev1.PullAlways,
 							Ports:           ports,
 							SecurityContext: utils.RestrictedContainerSecurityContext(),
-							VolumeMounts:    volumeMounts,
-							Env:             appServerEnv(r, cr),
-							Resources:       *ols_server_resources,
+							VolumeMounts: append(volumeMounts[:len(volumeMounts):len(volumeMounts)], corev1.VolumeMount{
+								Name: executorScratchVolume, MountPath: executorScratchPath,
+							}),
+							Env:       appServerEnv(r, cr),
+							Resources: *ols_server_resources,
 							ReadinessProbe: &corev1.Probe{
 								ProbeHandler: corev1.ProbeHandler{
 									HTTPGet: &corev1.HTTPGetAction{
