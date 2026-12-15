@@ -134,6 +134,20 @@ AGENTIC_OPERATOR_COMMIT ?= 7d64c848fd792ad61dfddab662789ce3fe57f0c5
 sync-agentic-crds: ## Sync agentic CRDs and RBAC from the pinned lightspeed-agentic-operator commit.
 	AGENTIC_OPERATOR_REPO=$(AGENTIC_OPERATOR_REPO) AGENTIC_OPERATOR_REF=$(AGENTIC_OPERATOR_REF) AGENTIC_OPERATOR_COMMIT=$(AGENTIC_OPERATOR_COMMIT) ./hack/sync_agentic_manifests.sh
 
+# Set the default pin only after the OLS-4659 schema has been reviewed.
+HUB_REPO ?= https://github.com/openshift/lightspeed-hub.git
+HUB_COMMIT ?=
+
+.PHONY: sync-hub-crds
+sync-hub-crds: export HUB_REPO := $(HUB_REPO)
+sync-hub-crds: export HUB_COMMIT := $(HUB_COMMIT)
+sync-hub-crds: ## Stage hub CRDs from a full lightspeed-hub commit SHA or branch name.
+	python3 hack/sync_hub_crds.py "$$HUB_REPO" "$$HUB_COMMIT"
+
+.PHONY: test-hub-sync
+test-hub-sync: ## Exercise the hub CRD sync offline (requires Python 3 and PyYAML).
+	python3 -B hack/test_sync_hub_crds.py
+
 .PHONY: generate
 generate: controller-gen ## Generate code containing DeepCopy, DeepCopyInto, and DeepCopyObject method implementations.
 	$(CONTROLLER_GEN) object:headerFile="hack/boilerplate.go.txt" $(CONTROLLER_GEN_PATHS)
