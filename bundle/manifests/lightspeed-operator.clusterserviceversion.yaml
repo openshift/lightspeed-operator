@@ -1584,6 +1584,8 @@ spec:
       image: registry.redhat.io/openshift-lightspeed/otelcol-lightspeed-rhel9@sha256:cb5e6162a53cfa58024e1938221510a1d851706cd1279914591f43c2e1bd0840
     - name: rhokp
       image: registry.redhat.io/offline-knowledge-portal/rhokp-rhel9@sha256:0d0816f1891407ed72d3448c115d52cf710171565eba3c61a7048835e445c4ab
+    - name: lightspeed-hub
+      image: registry.redhat.io/openshift-lightspeed/lightspeed-hub-rhel9-operator@sha256:c15b48ff5861e296cd2b032eb39556359e3a8352f88d2df751f65323ee2401aa
     - name: lightspeed-agentic-operator
       image: registry.redhat.io/openshift-lightspeed/lightspeed-agentic-rhel9-operator@sha256:e898bb5910967d7cc6a556acb8a8f1a30b4ef76e5e14df5c1979bca0b0d3cfa0
     - name: lightspeed-agentic-console-plugin
