@@ -171,7 +171,7 @@ RELATED_IMAGES_CSV=$(${JQ} 'map(select(.snapshot_source != "bundle") | del(.revi
 # set related images to the CSV file
 ${YQ} eval -i '.spec.relatedImages='"${RELATED_IMAGES_CSV}" ${CSV_FILE}
 # add compatibility labels to the annotations file
-OCP_VERSIONS=">=v4.16"
+OCP_VERSIONS="v4.16-v4.23"
 ${YQ} eval -i '.annotations."com.redhat.openshift.versions"="'"${OCP_VERSIONS}"'"' ${ANNOTATION_FILE}
 ${YQ} eval -i '(.annotations."com.redhat.openshift.versions" | key) head_comment="OCP compatibility labels"' ${ANNOTATION_FILE}
 ${YQ} eval -i '.annotations."features.operators.openshift.io/fips-compliant"="true"' ${ANNOTATION_FILE}
