@@ -16,6 +16,8 @@ entries:
     replaces: lightspeed-operator.v2.0.0
   - name: lightspeed-operator.v2.0.2
     replaces: lightspeed-operator.v2.0.1
+  - name: lightspeed-operator.v2.0.3
+    replaces: lightspeed-operator.v2.0.2
 ---
 schema: olm.channel
 package: lightspeed-operator
@@ -27,3 +29,5 @@ entries:
     replaces: lightspeed-operator.v2.0.0
   - name: lightspeed-operator.v2.0.2
     replaces: lightspeed-operator.v2.0.1
+  - name: lightspeed-operator.v2.0.3
+    replaces: lightspeed-operator.v2.0.2
