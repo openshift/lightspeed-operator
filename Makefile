@@ -125,8 +125,8 @@ manifests: generate-deployment-patch controller-gen ## Generate WebhookConfigura
 AGENTIC_OPERATOR_REPO ?= https://github.com/openshift/lightspeed-agentic-operator.git
 # Fetch the same immutable commit as the checked-in inputs and controller image.
 # Never use a moving branch ref for the default sync.
-AGENTIC_OPERATOR_REF ?= 9333284f3d971fb911fa268431294f5857fdfe9d
-AGENTIC_OPERATOR_COMMIT ?= 9333284f3d971fb911fa268431294f5857fdfe9d
+AGENTIC_OPERATOR_REF ?= 6d1c9ae8220be9edcd21a239078253c38075d13e
+AGENTIC_OPERATOR_COMMIT ?= 6d1c9ae8220be9edcd21a239078253c38075d13e
 
 # Run this explicitly when updating the pinned agentic inputs. Bundle builds use
 # the reviewed, checked-in files so CI and disconnected builds need no GitHub access.
