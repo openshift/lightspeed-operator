@@ -7,6 +7,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	monv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
+	admissionregistrationv1 "k8s.io/api/admissionregistration/v1"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
@@ -27,6 +28,41 @@ var _ = Describe("App server assets", func() {
 	var r *OLSConfigReconciler
 	var rOptions *utils.OLSConfigReconcilerOptions
 	var operatorDeployment *appsv1.Deployment
+
+	Context("AgenticRun creator admission policy", func() {
+		BeforeEach(func() {
+			options := getDefaultReconcilerOptions(utils.OLSNamespaceDefault)
+			rOptions = &options
+			r = &OLSConfigReconciler{
+				Options: *rOptions,
+				Logger:  logf.Log.WithName("olsconfig.reconciler"),
+				Client:  k8sClient,
+			}
+		})
+
+		It("should generate a strict creator policy and binding", func() {
+			policy := r.generateAgenticRunCreatorAdmissionPolicy()
+			Expect(policy.Spec.FailurePolicy).NotTo(BeNil())
+			Expect(*policy.Spec.FailurePolicy).To(Equal(admissionregistrationv1.Fail))
+			Expect(policy.Spec.MatchConstraints).NotTo(BeNil())
+			Expect(policy.Spec.MatchConstraints.ResourceRules).To(HaveLen(1))
+			rule := policy.Spec.MatchConstraints.ResourceRules[0]
+			Expect(rule.APIGroups).To(Equal([]string{"agentic.openshift.io"}))
+			Expect(rule.APIVersions).To(Equal([]string{"v1alpha1"}))
+			Expect(rule.Operations).To(Equal([]admissionregistrationv1.OperationType{
+				admissionregistrationv1.Create,
+				admissionregistrationv1.Update,
+			}))
+			Expect(rule.Resources).To(Equal([]string{"agenticruns"}))
+			Expect(policy.Spec.Validations).To(HaveLen(1))
+			Expect(policy.Spec.Validations[0].Expression).To(Equal(
+				"request.userInfo.username == 'system:serviceaccount:openshift-lightspeed:lightspeed-agentic-alerts-adapter'"))
+
+			binding := r.generateAgenticRunCreatorAdmissionPolicyBinding()
+			Expect(binding.Spec.PolicyName).To(Equal(utils.AgenticRunCreatorAdmissionPolicyName))
+			Expect(binding.Spec.ValidationActions).To(Equal([]admissionregistrationv1.ValidationAction{admissionregistrationv1.Deny}))
+		})
+	})
 
 	Context("Operator Service Monitor", func() {
 		BeforeEach(func() {
