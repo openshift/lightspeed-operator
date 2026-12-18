@@ -114,6 +114,9 @@ spec:
               fi
               echo "Snapshot images: $SNAPSHOT_IMAGES"
               cd repo
+              # Use the toolchain required by the cloned revision's go.mod, even when
+              # the release-automation image has an older Go patch version.
+              go version
               # back up the bundle element
               jq '.[] | select(.name == "lightspeed-operator-bundle")' related_images.json > bundle.json
               ./hack/snapshot_to_image_list.sh -s "${SNAPSHOT_NAME}" -r stable -o related_images.json
@@ -145,6 +148,8 @@ spec:
                     key: konflux-token
               - name: HOME
                 value: /workspace
+              - name: GOTOOLCHAIN
+                value: auto
           - name: git-config
             image: quay.io/openshift-lightspeed/release-automation:bundle-update-0.0.5
             script: |
