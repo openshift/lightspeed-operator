@@ -1,4 +1,4 @@
-FROM registry.redhat.io/ubi9/ubi-minimal:9.9-1797412463
+FROM registry.redhat.io/ubi9/ubi-minimal:9.9-1797496055
 
 # Core bundle labels.
 LABEL operators.operatorframework.io.bundle.mediatype.v1=registry+v1
