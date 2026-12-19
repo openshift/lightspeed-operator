@@ -8,7 +8,10 @@ set -euo pipefail
 : "${KUBECONFIG:?KUBECONFIG must be set}"
 : "${OLS_NAMESPACE:=openshift-lightspeed}"
 : "${ARTIFACT_DIR:=/workspace}"
+: "${OPENAI_PROVIDER_KEY_PATH:?OPENAI_PROVIDER_KEY_PATH must be set}"
 
+LLM_PROVIDER="openai"
+LLM_MODEL="gpt-6-luna"
 SCANNER_IMAGE="${SCANNER_IMAGE:-quay.io/openshift-lightspeed/ols-qe:tls-scanner}"
 SCANNER_POD="${SCANNER_POD:-ols-pqc-tls-scanner}"
 SCANNER_LABEL_KEY="ols.openshift.io/pqc-tls-scanner"
@@ -118,10 +121,13 @@ record_endpoint() {
 apply_scan_profile() {
     log "Applying OLSConfig scan profile in namespace ${OLS_NAMESPACE}"
     oc wait crd/olsconfigs.ols.openshift.io --for=condition=Established --timeout=5m
+    log "Using ${LLM_PROVIDER} ${LLM_MODEL} credentials from OPENAI_PROVIDER_KEY_PATH"
     oc -n "${OLS_NAMESPACE}" create secret generic pqc-tls-scan-credentials \
-        --from-literal=apitoken=dummy-token-for-tls-scan \
+        --from-file=apitoken="${OPENAI_PROVIDER_KEY_PATH}" \
         --dry-run=client -o yaml | oc apply -f -
-    oc apply -n "${OLS_NAMESPACE}" -f - <<'EOF'
+    sed \
+        -e "s/__LLM_PROVIDER__/${LLM_PROVIDER}/g" \
+        -e "s/__LLM_MODEL__/${LLM_MODEL}/g" <<'EOF' | oc apply -n "${OLS_NAMESPACE}" -f -
 apiVersion: ols.openshift.io/v1alpha1
 kind: OLSConfig
 metadata:
@@ -129,16 +135,15 @@ metadata:
 spec:
   llm:
     providers:
-      - name: openai
-        type: openai
-        url: https://api.openai.com/v1
+      - name: __LLM_PROVIDER__
+        type: __LLM_PROVIDER__
         credentialsSecretRef:
           name: pqc-tls-scan-credentials
         models:
-          - name: gpt-6-luna
+          - name: __LLM_MODEL__
   ols:
-    defaultProvider: openai
-    defaultModel: gpt-6-luna
+    defaultProvider: __LLM_PROVIDER__
+    defaultModel: __LLM_MODEL__
     introspectionEnabled: true
     byokRAGOnly: false
     tlsSecurityProfile:

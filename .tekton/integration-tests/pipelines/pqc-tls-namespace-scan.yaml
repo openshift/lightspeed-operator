@@ -231,6 +231,9 @@ spec:
           - name: cluster-credentials
             secret:
               secretName: $(params.clusterCredentialsSecretRef)
+          - name: openai-token
+            secret:
+              secretName: openai
           - name: ols-konflux-artifacts-bot-creds
             secret:
               secretName: ols-konflux-artifacts-bot
@@ -240,9 +243,13 @@ spec:
             volumeMounts:
               - name: cluster-credentials
                 mountPath: /credentials
+              - name: openai-token
+                mountPath: /var/run/openai
             env:
               - name: KUBECONFIG
                 value: /credentials/kubeconfig
+              - name: OPENAI_PROVIDER_KEY_PATH
+                value: /var/run/openai/token
               - name: OLS_NAMESPACE
                 value: $(params.namespace)
               - name: ARTIFACT_DIR
