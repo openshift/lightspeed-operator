@@ -182,6 +182,17 @@ spec:
                 required:
                 - name
                 type: object
+              maxOutputTokens:
+                description: |-
+                  maxOutputTokens is the maximum number of tokens the model may generate
+                  in a single response. Set it when the model identifier is a custom alias
+                  that the sandbox SDK does not recognise and the SDK's default output
+                  limit truncates large structured output. The value must not exceed what
+                  the backing model supports.
+                  When omitted, the sandbox uses the SDK default for the model.
+                format: int32
+                minimum: 1
+                type: integer
               maxTurns:
                 description: |-
                   maxTurns is the maximum number of tool-use turns the agent may take
