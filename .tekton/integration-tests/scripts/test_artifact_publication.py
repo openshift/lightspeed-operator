@@ -17,7 +17,12 @@ PIPELINES = [
     "lightspeed-operator-e2e-test-all-features.yaml",
     "lightspeed-operator-upgrade-e2e-test-pipeline.yaml",
     "lightspeed-service-integration-test-pipeline.yaml",
+    "pqc-tls-namespace-scan.yaml",
 ]
+
+PQC_PIPELINE = ROOT / "pipelines/pqc-tls-namespace-scan.yaml"
+PQC_SCRIPT = ROOT / "scripts/run-pqc-tls-namespace-scan.sh"
+SCENARIOS = ROOT / "integration-test-scenarios/konflux-integration-test-scenarios.yaml"
 
 
 class PipelineTests(unittest.TestCase):
@@ -58,6 +63,53 @@ class PipelineTests(unittest.TestCase):
             self.assertLessEqual(len(ref.rsplit(":", 1)[1]), 128)
             refs.append(ref)
         self.assertEqual(len(set(refs)), 3)
+
+    def test_pqc_tls_namespace_scan_is_a_required_ocp_50_bundle_gate(self):
+        pipeline = yaml.safe_load(PQC_PIPELINE.read_text())
+        self.assertEqual(pipeline["kind"], "Pipeline")
+        self.assertEqual(pipeline["metadata"]["name"], "ols-pqc-tls-namespace-scan")
+        params = {p["name"]: p.get("default") for p in pipeline["spec"]["params"]}
+        self.assertEqual(params["openshift-version-prefix"], "5.0")
+        self.assertEqual(params["namespace"], "openshift-lightspeed")
+        self.assertEqual(params["install-mode"], "bundle")
+
+        tasks = {task["name"]: task for task in pipeline["spec"]["tasks"]}
+        self.assertIn("ols-install", tasks)
+        self.assertIn("pqc-tls-namespace-scan", tasks)
+        scan_step = next(
+            step for step in tasks["pqc-tls-namespace-scan"]["taskSpec"]["steps"]
+            if step["name"] == "run-pqc-tls-namespace-scan"
+        )
+        env = {entry["name"]: entry.get("value") for entry in scan_step["env"] if "value" in entry}
+        self.assertNotIn("PQC_CHECK", env)
+        self.assertEqual(env["OLS_NAMESPACE"], "$(params.namespace)")
+        self.assertIn("run-pqc-tls-namespace-scan.sh", scan_step["script"])
+        script = PQC_SCRIPT.read_text()
+        self.assertIn("-pqc-check", script)
+        self.assertNotIn("PQC_CHECK", script)
+        self.assertIn("ols.openshift.io/pqc-tls-scanner", script)
+        self.assertIn("allow-pqc-tls-scanner", script)
+        self.assertIn("oc delete networkpolicy -n \"${OLS_NAMESPACE}\" -l \"${SCAN_POLICY_LABEL}\"", script)
+        self.assertIn("allow_scanner_ingress_for_service \"lightspeed-otel-collector\" 8888", script)
+        self.assertIn("collect_namespace_diagnostics", script)
+        self.assertIn("pods-wide.txt", script)
+        self.assertIn("events.txt", script)
+        self.assertIn("{metadata: ($cluster +", script)
+        self.assertTrue(PQC_SCRIPT.exists(), "PQC TLS namespace scan script is missing")
+
+        scenarios = list(yaml.safe_load_all(SCENARIOS.read_text()))
+        scenario = next(s for s in scenarios if s["metadata"]["name"] == "pqc-tls-namespace-scan-50")
+        self.assertEqual(scenario["metadata"].get("labels", {}).get("test.appstudio.openshift.io/optional"), "true")
+        self.assertEqual(scenario["spec"]["application"], "ols-bundle")
+        self.assertEqual(scenario["spec"]["contexts"], [{
+            "description": "PQC TLS namespace scan on OCP 5.0",
+            "name": "component_ols-bundle",
+        }])
+        scenario_params = {p["name"]: p["value"] for p in scenario["spec"]["params"]}
+        self.assertEqual(scenario_params["openshift-version-prefix"], "5.0")
+        self.assertEqual(scenario_params["namespace"], "openshift-lightspeed")
+        resolver_params = {p["name"]: p["value"] for p in scenario["spec"]["resolverRef"]["params"]}
+        self.assertEqual(resolver_params["pathInRepo"], ".tekton/integration-tests/pipelines/pqc-tls-namespace-scan.yaml")
 
 
 class PublisherTests(unittest.TestCase):

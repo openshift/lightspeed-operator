@@ -11,6 +11,38 @@
 apiVersion: appstudio.redhat.com/v1beta2
 kind: IntegrationTestScenario
 metadata:
+  name: pqc-tls-namespace-scan-50
+  namespace: crt-nshift-lightspeed-tenant
+  labels:
+    test.appstudio.openshift.io/optional: "true"
+spec:
+  application: ols-bundle
+  contexts:
+    - description: PQC TLS namespace scan on OCP 5.0
+      name: component_ols-bundle
+  params:
+    - name: test-name
+      value: ols-pqc-tls-namespace-scan-5.0
+    - name: namespace
+      value: openshift-lightspeed
+    - name: openshift-version-prefix
+      value: "5.0"
+    - name: artifact-oci-tag-prefix
+      value: "50"
+  resolverRef:
+    resolver: git
+    resourceKind: pipeline
+    params:
+      - name: url
+        value: https://github.com/openshift/lightspeed-operator
+      - name: revision
+        value: main
+      - name: pathInRepo
+        value: .tekton/integration-tests/pipelines/pqc-tls-namespace-scan.yaml
+---
+apiVersion: appstudio.redhat.com/v1beta2
+kind: IntegrationTestScenario
+metadata:
   name: operator-e2e-tests-416
   namespace: crt-nshift-lightspeed-tenant
   labels:
