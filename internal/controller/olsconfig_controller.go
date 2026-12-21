@@ -147,6 +147,9 @@ const finalizerCleanupTimeout = 3 * time.Minute
 // AgenticRun API for alerts adapter ClusterRole (operator must hold permissions it grants to operands)
 // +kubebuilder:rbac:groups=agentic.openshift.io,resources=agenticruns,verbs=get;list;create
 // +kubebuilder:rbac:groups=agentic.openshift.io,resources=agenticolsconfigs,verbs=get
+// Admission policy for AgenticRun creator restrictions
+// +kubebuilder:rbac:groups=admissionregistration.k8s.io,resources=validatingadmissionpolicies;validatingadmissionpolicybindings,verbs=create;list;watch
+// +kubebuilder:rbac:groups=admissionregistration.k8s.io,resources=validatingadmissionpolicies;validatingadmissionpolicybindings,resourceNames=agentic.openshift.io-agenticrun-creator,verbs=get;update;delete
 // Alertmanager API for alerts adapter RoleBinding to monitoring-alertmanager-view (operator must hold permissions it grants)
 // +kubebuilder:rbac:groups=monitoring.coreos.com,resources=alertmanagers/api,resourceNames=main,verbs=get;list
 // +kubebuilder:rbac:groups=rbac.authorization.k8s.io,namespace=system,resources=roles;rolebindings,verbs=get;list;watch;create;update;patch;delete
@@ -300,6 +303,10 @@ func (r *OLSConfigReconciler) reconcileOperatorResources(ctx context.Context) er
 		utils.OperatorReconcileFuncs{
 			Name: "network policy for operator",
 			Fn:   r.ReconcileNetworkPolicyForOperator,
+		},
+		utils.OperatorReconcileFuncs{
+			Name: "AgenticRun creator admission policy",
+			Fn:   r.ReconcileAgenticRunCreatorAdmissionPolicy,
 		})
 
 	for _, reconcileFunc := range operatorReconcileFuncs {
