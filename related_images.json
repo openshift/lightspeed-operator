@@ -62,8 +62,8 @@
   },
   {
     "name": "lightspeed-hub",
-    "image": "registry.redhat.io/openshift-lightspeed/lightspeed-hub-rhel9-operator@sha256:c15b48ff5861e296cd2b032eb39556359e3a8352f88d2df751f65323ee2401aa",
-    "revision": "420a9be5be44bebc9d3c7f168edc69cf501e756a",
+    "image": "registry.redhat.io/openshift-lightspeed/lightspeed-hub-rhel9-operator@sha256:336debb4c15e36f98db2fbcf106bd59fcc496f8a78d99b6e6245c0306b3559da",
+    "revision": "d2450855871b68083f241c91598fb4b01e78f12a",
     "snapshot_component": "lightspeed-hub",
     "konflux_prefix": "quay.io/redhat-user-workloads/crt-nshift-lightspeed-tenant/lightspeed-hub",
     "stable_prefix": "registry.redhat.io/openshift-lightspeed/lightspeed-hub-rhel9-operator"
