@@ -1,5 +1,5 @@
 ---
-image: registry.redhat.io/openshift-lightspeed/lightspeed-operator-bundle@sha256:f3d103e73346fe9ccc2f4af6fa6b8b6f766af89e108b8c2a1d0cfb1037fcec52
+image: registry.redhat.io/openshift-lightspeed/lightspeed-operator-bundle@sha256:12b96c059afc30a09c75de77c87a0a087f733fd5cf400bf84e8b1bd3e4342b3e
 name: lightspeed-operator.v2.0.3
 package: lightspeed-operator
 properties:
@@ -758,9 +758,9 @@ relatedImages:
   - name: lightspeed-postgresql
     image: registry.redhat.io/rhel9/postgresql-16@sha256:42f385ac3c9b8913426da7c57e70bc6617cd237aaf697c667f6385a8c0b0118b
   - name: lightspeed-service-api
-    image: registry.redhat.io/openshift-lightspeed/lightspeed-service-api-rhel9@sha256:ae4978837a51a6ebee71eca428b393ddaedc7ad823700c8e7bd2bd1d77608731
+    image: registry.redhat.io/openshift-lightspeed/lightspeed-service-api-rhel9@sha256:1ad5951e72c5636e3d85cc449942bba41db17d5e0eb32961d7c0b670f0641358
   - name: lightspeed-console-plugin
-    image: registry.redhat.io/openshift-lightspeed/lightspeed-console-plugin-rhel9@sha256:ec9e43ff0c893ae6227422455fb7f036d283b6556f1b4de6826537cf8f7af5f1
+    image: registry.redhat.io/openshift-lightspeed/lightspeed-console-plugin-rhel9@sha256:5888efcb8185f9f4476e50934cac7f18e6d9b31f52b3759d647ba682b3104ede
   - name: lightspeed-operator
     image: registry.redhat.io/openshift-lightspeed/lightspeed-rhel9-operator@sha256:149931e557e67841b4267c5d26a34f4259b7f32bca57ab75adba8ab6c7a60209
   - name: openshift-mcp-server
@@ -772,13 +772,13 @@ relatedImages:
   - name: lightspeed-hub
     image: registry.redhat.io/openshift-lightspeed/lightspeed-hub-rhel9-operator@sha256:c15b48ff5861e296cd2b032eb39556359e3a8352f88d2df751f65323ee2401aa
   - name: lightspeed-agentic-operator
-    image: registry.redhat.io/openshift-lightspeed/lightspeed-agentic-rhel9-operator@sha256:e44074d1d14e34d6d631f704a697138cebd96af6b134776034c562759bded099
+    image: registry.redhat.io/openshift-lightspeed/lightspeed-agentic-rhel9-operator@sha256:897eefb3e52ec457543da7833dd7f252a520e08e24dbaec0d83a66f5b78f327d
   - name: lightspeed-agentic-console-plugin
-    image: registry.redhat.io/openshift-lightspeed/lightspeed-agentic-console-rhel9@sha256:40450400839cd564d36ec01f8b404f2fda4b93963bf0dfa8f22727682e6e570c
+    image: registry.redhat.io/openshift-lightspeed/lightspeed-agentic-console-rhel9@sha256:5ceac29250659249a42457722a3a921225bdb354a1a0815b73e12a4bdbc478c2
   - name: lightspeed-agentic-alerts-adapter
-    image: registry.redhat.io/openshift-lightspeed/lightspeed-agentic-alerts-adapter-rhel9@sha256:29db1eeca0eb48ca1f9867e53eabc59f1fcf26322f007d0ffc2ca88ecb807181
+    image: registry.redhat.io/openshift-lightspeed/lightspeed-agentic-alerts-adapter-rhel9@sha256:b722338d589b9d2b0df44c7f74202ae00aa0f522479f5dc9277795a8403e0b4a
   - name: lightspeed-agentic-sandbox
     image: registry.redhat.io/openshift-lightspeed/lightspeed-agentic-sandbox-rhel9@sha256:c3c8aa920b9063f9564ad613e82b0ee8660728cfdbe1189067675617fbfbc6a6
   - name: lightspeed-operator-bundle
-    image: registry.redhat.io/openshift-lightspeed/lightspeed-operator-bundle@sha256:f3d103e73346fe9ccc2f4af6fa6b8b6f766af89e108b8c2a1d0cfb1037fcec52
+    image: registry.redhat.io/openshift-lightspeed/lightspeed-operator-bundle@sha256:12b96c059afc30a09c75de77c87a0a087f733fd5cf400bf84e8b1bd3e4342b3e
 schema: olm.bundle
