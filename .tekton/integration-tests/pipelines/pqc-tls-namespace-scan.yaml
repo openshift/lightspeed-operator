@@ -1,0 +1,330 @@
+---
+apiVersion: tekton.dev/v1beta1
+kind: Pipeline
+metadata:
+  annotations:
+    pipelinesascode.tekton.dev/task: "[ols-installer, ols-e2e-task]"
+  name: ols-pqc-tls-namespace-scan
+spec:
+  description: |
+    Runs a deployed namespace PQC TLS scan for OpenShift Lightspeed on an OCP 5.0
+    Konflux ephemeral cluster. The pipeline provisions OCP 5.0, installs the OLS
+    bundle under test, deploys scan target operands with an OLSConfig profile, runs
+    tls-scanner with -pqc-check against Services in openshift-lightspeed, and
+    publishes scanner evidence artifacts. This gate is intentionally separate from
+    the operator bundle-e2e pipeline.
+  params:
+    - name: SNAPSHOT
+      description: 'The JSON string representing the snapshot of the application under test.'
+      default: '{"components": [{"name":"test-app", "containerImage": "quay.io/example/repo:latest"}]}'
+      type: string
+    - name: test-name
+      description: 'The name of the test corresponding to a defined Konflux integration test.'
+      default: 'ols-pqc-tls-namespace-scan-5.0'
+      type: string
+    - name: namespace
+      description: 'Namespace to install OLS and scan Services in.'
+      default: 'openshift-lightspeed'
+      type: string
+    - name: openshift-version-prefix
+      description: 'OpenShift minor version to provision.'
+      default: '5.0'
+      type: string
+    - name: compute-node-type
+      description: 'EC2 instance type for the ephemeral cluster compute nodes; m5.2xlarge = amd64, m6g.2xlarge = arm64.'
+      type: string
+      default: 'm5.2xlarge'
+    - name: node-arch
+      description: 'Compute node processor architecture; must match the compute-node-type instance family.'
+      type: string
+      default: 'amd64'
+    - name: artifact-oci-tag-prefix
+      description: 'Optional version prefix before the commit in the per-run Quay tag.'
+      default: ''
+      type: string
+    - name: install-mode
+      description: 'Operator install mode. This gate installs the bundle under test.'
+      type: string
+      default: 'bundle'
+    - name: cli-image
+      description: 'OpenShift CLI image used by the Konflux steps.'
+      type: string
+      default: 'registry.redhat.io/openshift5/ose-cli-rhel9:v5.0'
+    - name: scanner-image
+      description: 'Image that provides /usr/local/bin/tls-scanner.'
+      type: string
+      default: 'quay.io/openshift-lightspeed/ols-qe:tls-scanner'
+  tasks:
+    - name: validate-pipeline-params
+      description: Reject params that cannot be safely embedded in the provisioning env JSON before provisioning starts.
+      taskSpec:
+        steps:
+          - name: validate-compute-node-type
+            image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+            env:
+              - name: COMPUTE_NODE_TYPE
+                value: $(params.compute-node-type)
+            script: |
+              #!/bin/sh
+              if ! printf '%s' "$COMPUTE_NODE_TYPE" | grep -Eq '^[a-zA-Z0-9][a-zA-Z0-9.-]*$'; then
+                echo "invalid compute-node-type: '$COMPUTE_NODE_TYPE'" >&2
+                exit 1
+              fi
+          - name: validate-node-arch
+            image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+            env:
+              - name: NODE_ARCH
+                value: $(params.node-arch)
+            script: |
+              #!/bin/sh
+              case "$NODE_ARCH" in
+                amd64|arm64) ;;
+                *) echo "invalid node-arch: '$NODE_ARCH'" >&2; exit 1 ;;
+              esac
+    - name: provision-ephemeral-cluster
+      runAfter:
+        - validate-pipeline-params
+      taskRef:
+        resolver: git
+        params:
+          - name: url
+            value: https://github.com/openshift/konflux-tasks
+          - name: revision
+            value: main
+          - name: pathInRepo
+            value: tasks/provision-ephemeral-cluster/0.1/provision-ephemeral-cluster.yaml
+      params:
+        - name: ownerName
+          value: $(context.pipelineRun.name)
+        - name: ownerUid
+          value: $(context.pipelineRun.uid)
+        - name: workflow
+          value: hypershift-hostedcluster-workflow
+        - name: clusterProfile
+          value: aws-konflux-prod
+        - name: env
+          value: '{"COMPUTE_NODE_TYPE": "$(params.compute-node-type)", "HYPERSHIFT_NODE_ARCH": "$(params.node-arch)", "HYPERSHIFT_NODE_COUNT": "3", "HOSTED_MANAGEMENT_CLUSTER": "hosted-mgmt2"}'
+        - name: releases
+          value: '{"latest":{"release":{"channel":"stable","version":"$(params.openshift-version-prefix)","architecture":"multi"}}}'
+    - name: ols-install
+      description: Install the OLS bundle under test and record the snapshot image and commit.
+      runAfter:
+        - provision-ephemeral-cluster
+      params:
+        - name: SNAPSHOT
+          value: $(params.SNAPSHOT)
+        - name: namespace
+          value: $(params.namespace)
+        - name: install-mode
+          value: $(params.install-mode)
+        - name: cli-image
+          value: $(params.cli-image)
+        - name: clusterCredentialsSecretRef
+          value: $(tasks.provision-ephemeral-cluster.results.secretRef)
+      taskSpec:
+        results:
+          - name: bundle-image
+            value: $(steps.get-snapshot-component.results.bundle-image)
+          - name: commit
+            value: $(steps.get-snapshot-component.results.commit)
+        params:
+          - name: SNAPSHOT
+          - name: namespace
+            type: string
+          - name: install-mode
+            type: string
+            default: bundle
+          - name: cli-image
+            type: string
+          - name: clusterCredentialsSecretRef
+            type: string
+        volumes:
+          - name: cluster-credentials
+            secret:
+              secretName: $(params.clusterCredentialsSecretRef)
+        steps:
+          - name: install-operator
+            env:
+              - name: SNAPSHOT
+                value: $(params.SNAPSHOT)
+              - name: KONFLUX_COMPONENT_NAME
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.labels['appstudio.openshift.io/component']
+              - name: KUBECONFIG
+                value: /credentials/kubeconfig
+              - name: OLS_NAMESPACE
+                value: $(params.namespace)
+            volumeMounts:
+              - name: cluster-credentials
+                mountPath: /credentials
+            image: $(params.cli-image)
+            script: |
+              set -euo pipefail
+              dnf -y install jq python3-pip git make golang
+              COMMIT="$(jq -r --arg component_name "${KONFLUX_COMPONENT_NAME}" '.components[] | select(.name == $component_name) | .source.git.revision' <<< "$SNAPSHOT")"
+              echo "Cloning lightspeed-operator@${COMMIT} for Konflux operator install"
+              rm -rf /workspace/lightspeed-operator
+              mkdir -p /workspace/lightspeed-operator
+              cd /workspace/lightspeed-operator
+              git init -q
+              git remote add origin https://github.com/openshift/lightspeed-operator.git
+              git fetch --depth 1 origin "${COMMIT}"
+              git checkout -q FETCH_HEAD
+              ./.tekton/integration-tests/scripts/run-konflux-operator-install.sh "$(params.install-mode)"
+          - name: get-snapshot-component
+            image: $(params.cli-image)
+            env:
+              - name: SNAPSHOT
+                value: $(params.SNAPSHOT)
+              - name: KONFLUX_COMPONENT_NAME
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.labels['appstudio.openshift.io/component']
+            results:
+              - name: bundle-image
+                type: string
+                description: 'SNAPSHOT containerImage for the PipelineRun-labeled Konflux component.'
+              - name: commit
+                type: string
+                description: 'Git revision from SNAPSHOT for the labeled Konflux component.'
+            script: |
+              dnf -y install jq
+              echo -n "$(jq -r --arg component_name "${KONFLUX_COMPONENT_NAME}" '.components[] | select(.name == $component_name) | .containerImage' <<< "$SNAPSHOT")" > $(step.results.bundle-image.path)
+              echo -n "$(jq -r --arg component_name "${KONFLUX_COMPONENT_NAME}" '.components[] | select(.name == $component_name) | .source.git.revision' <<< "$SNAPSHOT")" > $(step.results.commit.path)
+    - name: pqc-tls-namespace-scan
+      description: Deploy the OLSConfig scan profile, run tls-scanner with -pqc-check, and publish artifacts.
+      params:
+        - name: commit
+          value: $(tasks.ols-install.results.commit)
+        - name: artifact-run-name
+          value: $(context.pipelineRun.name)
+        - name: artifact-oci-tag-prefix
+          value: $(params.artifact-oci-tag-prefix)
+        - name: namespace
+          value: $(params.namespace)
+        - name: scanner-image
+          value: $(params.scanner-image)
+        - name: cli-image
+          value: $(params.cli-image)
+        - name: clusterCredentialsSecretRef
+          value: $(tasks.provision-ephemeral-cluster.results.secretRef)
+      runAfter:
+        - ols-install
+      taskSpec:
+        params:
+          - name: commit
+          - name: artifact-run-name
+            type: string
+          - name: artifact-oci-tag-prefix
+            type: string
+            default: ''
+          - name: namespace
+            type: string
+          - name: scanner-image
+            type: string
+          - name: cli-image
+            type: string
+          - name: clusterCredentialsSecretRef
+            type: string
+        volumes:
+          - name: cluster-credentials
+            secret:
+              secretName: $(params.clusterCredentialsSecretRef)
+          - name: openai-token
+            secret:
+              secretName: openai
+          - name: ols-konflux-artifacts-bot-creds
+            secret:
+              secretName: ols-konflux-artifacts-bot
+        steps:
+          - name: run-pqc-tls-namespace-scan
+            onError: continue
+            volumeMounts:
+              - name: cluster-credentials
+                mountPath: /credentials
+              - name: openai-token
+                mountPath: /var/run/openai
+            env:
+              - name: KUBECONFIG
+                value: /credentials/kubeconfig
+              - name: OPENAI_PROVIDER_KEY_PATH
+                value: /var/run/openai/token
+              - name: OLS_NAMESPACE
+                value: $(params.namespace)
+              - name: ARTIFACT_DIR
+                value: /workspace
+              - name: BUNDLE_COMMIT_SHA
+                value: $(params.commit)
+              - name: SCANNER_IMAGE
+                value: $(params.scanner-image)
+            image: $(params.cli-image)
+            script: |
+              set -euo pipefail
+              dnf -y install git jq
+              echo "Cloning lightspeed-operator@${BUNDLE_COMMIT_SHA} for PQC TLS namespace scan"
+              rm -rf /workspace/lightspeed-operator
+              mkdir -p /workspace/lightspeed-operator
+              cd /workspace/lightspeed-operator
+              git init -q
+              git remote add origin https://github.com/openshift/lightspeed-operator.git
+              git fetch --depth 1 origin "${BUNDLE_COMMIT_SHA}"
+              git checkout -q FETCH_HEAD
+              ./.tekton/integration-tests/scripts/run-pqc-tls-namespace-scan.sh
+          - name: list-artifacts
+            onError: continue
+            image: quay.io/konflux-qe-incubator/konflux-qe-tools:latest
+            workingDir: /workspace
+            script: |
+              #!/bin/bash
+              ls -la /workspace
+              find /workspace/pqc-tls-namespace-scan -maxdepth 3 -type f -print 2>/dev/null || true
+          - name: push-artifacts
+            timeout: 15m
+            onError: continue
+            ref:
+              resolver: git
+              params:
+                - name: url
+                  value: https://github.com/openshift/lightspeed-operator
+                - name: revision
+                  value: $(params.commit)
+                - name: pathInRepo
+                  value: .tekton/integration-tests/stepactions/secure-push-oci/0.1/secure-push-oci.yaml
+            params:
+              - name: workdir-path
+                value: /workspace
+              - name: oci-ref
+                value: "quay.io/openshift-lightspeed/ols-operator-artifacts:$(params.artifact-run-name)-$(params.artifact-oci-tag-prefix)$(params.commit)"
+              - name: credentials-volume-name
+                value: ols-konflux-artifacts-bot-creds
+          - name: fail-if-any-step-failed
+            ref:
+              resolver: git
+              params:
+                - name: url
+                  value: https://github.com/konflux-ci/tekton-integration-catalog.git
+                - name: revision
+                  value: main
+                - name: pathInRepo
+                  value: stepactions/fail-if-any-step-failed/0.1/fail-if-any-step-failed.yaml
+  finally:
+    - name: export-logs-for-retention
+      taskRef:
+        resolver: git
+        params:
+          - name: url
+            value: https://github.com/konflux-ci/tekton-integration-catalog.git
+          - name: revision
+            value: main
+          - name: pathInRepo
+            value: tasks/export-logs/0.1/export-logs-to-quay.yaml
+      params:
+        - name: pipeline-run-name
+          value: $(context.pipelineRun.name)
+        - name: namespace
+          value: $(context.pipelineRun.namespace)
+        - name: quay-repo
+          value: quay.io/openshift-lightspeed/ols-operator-artifacts
+        - name: artifact-credentials-secret
+          value: ols-konflux-artifacts-bot
