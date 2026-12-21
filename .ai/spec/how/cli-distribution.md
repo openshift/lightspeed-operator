@@ -8,7 +8,7 @@ How the CLI binary is built, versioned, and published for end-user download.
 
 ## Overview
 
-Pre-built `oc-ols` binaries are published to a rolling `latest` GitHub Release via GoReleaser and GitHub Actions. The binary is an `oc` CLI plugin: the `oc-` name prefix lets `oc` auto-discover it as `oc ols <subcommand>` when placed in `$PATH`. It also works standalone (`./oc-ols ask "question"`) without `oc` installed.
+GoReleaser builds `oc-ols` binaries. GitHub Actions publishes them through GitHub Releases. The binary is an `oc` CLI plugin: the `oc-` name prefix lets `oc` auto-discover it as `oc ols <subcommand>` when placed in `$PATH`. It also works standalone (`./oc-ols ask "question"`) without `oc` installed.
 
 ---
 
@@ -26,11 +26,11 @@ Pre-built `oc-ols` binaries are published to a rolling `latest` GitHub Release v
 ## Release model
 
 - **Trigger:** push to `main`, path-filtered (see below).
-- **Versioning:** no semver tags. Version derived from `git describe --tags --always` (e.g. `v0.0.0-12-gabc1234`), injected via ldflags into `cli.Version`.
-- **Build step:** GoReleaser runs in `--snapshot` mode to cross-compile binaries and produce archives. Snapshot mode does not publish to GitHub Releases.
-- **Upload step:** A separate GitHub Actions step creates or updates a rolling `latest` GitHub Release and uploads the snapshot artifacts. This is the same two-step pattern used by the `oc-agentic` CLI in `lightspeed-agentic-operator`.
-- **GitHub Release:** single release named `latest`, overwritten on each build. Stable download URLs.
-- **Artifacts:** 4 tarballs (`oc-ols_{os}_{arch}.tar.gz`) + `checksums.txt` (SHA256).
+- **Versioning:** No semver tags. GoReleaser injects its Git summary (`{{ .Summary }}`) into `cli.Version` at build time.
+- **Build step:** GoReleaser cross-compiles binaries with cgo disabled and creates archives in `--snapshot` mode. This step does not publish a release.
+- **Publish step:** GitHub Actions uploads all assets to a draft release with a unique tag that points to the built commit. The workflow checks the asset names and SHA-256 digests before publishing the draft as latest. Failed uploads leave the previous public release intact.
+- **Download URLs:** `/releases/latest/download/` points to the current release. When downloading both an archive and its checksum, use the same release tag for both downloads. The workflow does not delete previous releases.
+- **Artifacts:** Four tarballs (`oc-ols_{os}_{arch}.tar.gz`) and `checksums.txt` (SHA-256).
 
 ---
 
@@ -54,7 +54,7 @@ go.sum
 | File | Role |
 |---|---|
 | `.goreleaser.yaml` | Build config: targets `cmd/oc-ols`, cross-compiles 4 platforms, ldflags version injection, tarball archives, SHA256 checksums |
-| `.github/workflows/release-cli.yml` | GitHub Actions workflow: path-filtered push to main, runs GoReleaser snapshot, uploads artifacts to rolling `latest` release |
+| `.github/workflows/release-cli.yml` | GitHub Actions workflow: path-filtered push to main, runs a GoReleaser snapshot build, verifies draft assets, and publishes the release |
 
 ---
 

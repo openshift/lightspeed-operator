@@ -1,0 +1,77 @@
+name: Release CLI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cmd/oc-ols/**"
+      - "cli/**"
+      - "go.mod"
+      - "go.sum"
+      - ".goreleaser.yaml"
+      - ".github/workflows/release-cli.yml"
+
+# Serialize promotion to the repository's latest release.
+concurrency:
+  group: oc-ols-latest-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7
+        with:
+          version: v2.20.6
+          args: release --snapshot --clean
+
+      - name: Stage and publish CLI release
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          # Concurrency does not guarantee ordering. Do not promote an older build.
+          if latest=$(gh api "repos/$GH_REPO/releases/latest"); then
+            latest_tag=$(jq -er '.tag_name' <<< "$latest")
+            if [[ "$latest_tag" == oc-ols-* ]]; then
+              relation=$(gh api "repos/$GH_REPO/compare/$latest_tag...$GITHUB_SHA" --jq .status)
+              case "$relation" in
+                identical|behind) echo "Already published this commit or a newer one."; exit 0 ;;
+                ahead) ;;
+                *) echo "Unexpected commit relationship: $relation" >&2; exit 1 ;;
+              esac
+            fi
+          elif ! jq -e '.status == "404"' <<< "$latest" >/dev/null; then
+            exit 1
+          fi
+
+          tag="oc-ols-${GITHUB_SHA:0:12}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          archives=(oc-ols_{darwin,linux}_{amd64,arm64}.tar.gz)
+          assets=("${archives[@]}" checksums.txt)
+          diff -u <(sha256sum "${archives[@]}" | sort) <(sort checksums.txt)
+          gh release create "$tag" --draft --target "$GITHUB_SHA" \
+            --title "oc-ols ${GITHUB_SHA:0:12}" "${assets[@]}"
+
+          release=$(gh release view "$tag" --json isDraft,assets)
+          jq -e --argjson count "${#assets[@]}" \
+            '.isDraft and (.assets | length == $count)' <<< "$release" >/dev/null
+          for asset in "${assets[@]}"; do
+            digest=$(sha256sum "$asset")
+            jq -e --arg name "$asset" --arg digest "sha256:${digest%% *}" \
+              'any(.assets[]; .name == $name and .state == "uploaded" and .digest == $digest)' \
+              <<< "$release" >/dev/null
+          done
+          gh release edit "$tag" --draft=false --latest
