@@ -57,6 +57,27 @@ All operand resources (deployments, services) are still created in `openshift-li
 
 ## Bundle Generation Workflow
 
+### Staging upstream hub CRDs (OLS-4430)
+
+`make sync-hub-crds` stages only the generated HubConfig and SpokeCluster YAML
+under `config/hub/crd/bases/`. It does not edit the CSV, generate the bundle,
+install APIs, or activate the hub. It requires Git, Python 3 and PyYAML.
+
+1. Run `make sync-hub-crds` to stage both CRDs from upstream `main`. The
+   tool prints the resolved commit SHA. To select a different branch or
+   reproduce a sync, pass `HUB_COMMIT=<branch-or-full-sha>`. For an offline
+   sync, add `HUB_REPO=/absolute/path/to/lightspeed-hub`.
+2. Review the schema changes, including status and finalizer compatibility.
+   Both files must identify the expected cluster-scoped CRDs before either is
+   copied. Sync preserves upstream schemas verbatim; it does not validate
+   custom resource fields. Run `make test-hub-sync` for the offline sync tests.
+3. Record the full source SHA when committing a CRD update. The checked-in
+   CRDs in OLS-4430 came from `1268d0ddc18162cf99bdd59f5085a83b41702ab8`.
+
+`make bundle` includes the staged files via `config/manifests/kustomization.yaml`
+without fetching upstream. Verify both owned entries in the generated CSV and
+validate the OLS-4659 API contract against the shipped CRDs before release.
+
 ### When to Regenerate Bundle
 
 **Required:**

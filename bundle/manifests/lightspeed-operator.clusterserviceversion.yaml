@@ -84,6 +84,9 @@ spec:
       - kind: ExecutionResult
         name: executionresults.agentic.openshift.io
         version: v1alpha1
+      - kind: HubConfig
+        name: hubconfigs.hub.openshift.io
+        version: v1alpha1
       - kind: LLMProvider
         name: llmproviders.agentic.openshift.io
         version: v1alpha1
@@ -653,6 +656,9 @@ spec:
               Always set after first reconciliation
             displayName: Overall Status
             path: overallStatus
+        version: v1alpha1
+      - kind: SpokeCluster
+        name: spokeclusters.hub.openshift.io
         version: v1alpha1
       - kind: VerificationResult
         name: verificationresults.agentic.openshift.io
