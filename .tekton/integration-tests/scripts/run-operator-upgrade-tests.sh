@@ -23,7 +23,9 @@ TEST_SOURCE_COMMIT="$(
 		jq -r '.[] | select(.name=="lightspeed-operator") | .revision'
 )"
 timeout 10m git fetch --depth=1 --filter=blob:none origin "${TEST_SOURCE_COMMIT}"
-git checkout "${TEST_SOURCE_COMMIT}"
+# The checkout lazily fetches the missing blobs from origin (partial clone),
+# so it needs the same bound as the fetch.
+timeout --kill-after=2m 10m git checkout "${TEST_SOURCE_COMMIT}"
 
 if [[ -n "${SNAPSHOT:-}" && -n "${KONFLUX_COMPONENT_NAME:-}" ]]; then
 	BUNDLE_IMAGE="$(jq -r --arg component_name "${KONFLUX_COMPONENT_NAME}" \

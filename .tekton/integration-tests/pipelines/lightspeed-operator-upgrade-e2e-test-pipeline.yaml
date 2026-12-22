@@ -302,8 +302,19 @@ spec:
               #!/bin/bash
               # Every command is bounded so a hang fails this step quickly with
               # diagnostics, rather than running until the PipelineRun timeout.
-              # All output is tee'd to /workspace so push-artifacts uploads it
-              # even when the pod's container logs are lost on cancellation.
+              # All output is piped through tee to /workspace so push-artifacts
+              # uploads it even when the pod's container logs are lost on
+              # cancellation.
+              set -euo pipefail
+              # The tee must run INSIDE this outer timeout: the script's own
+              # `timeout` wrappers put their children in separate process
+              # groups, so a nested group that survived this deadline could
+              # otherwise hold the pipe open and keep tee (and the step)
+              # waiting until the 175m step-level timeout, which skips
+              # push-artifacts. Wrapping the whole pipeline here means the
+              # deadline also terminates tee, so the step always ends within
+              # its grace period with the log written so far.
+              timeout --kill-after=2m 145m bash -c '
               set -euo pipefail
               LOG_FILE=/workspace/upgrade-tests-output.log
               {
@@ -320,13 +331,13 @@ spec:
               git remote add origin https://github.com/openshift/lightspeed-operator.git
               export COMMIT_SHA="${BUNDLE_COMMIT_SHA}"
               timeout 10m git fetch --depth=1 --filter=blob:none origin "${BUNDLE_COMMIT_SHA}"
-              git checkout "${BUNDLE_COMMIT_SHA}"
+              # The checkout lazily fetches the missing blobs from origin
+              # (partial clone), so it needs the same bound as the fetch.
+              timeout --kill-after=2m 10m git checkout "${BUNDLE_COMMIT_SHA}"
               git show "${BUNDLE_COMMIT_SHA}:.tekton/integration-tests/scripts/run-operator-upgrade-tests.sh" > /tmp/run-operator-upgrade-tests.sh
-              # Bound the whole test run (build + go test) below the step timeout:
-              # go test has its own 120m timeout, but the go build/module download
-              # phase before it is otherwise unbounded.
-              timeout --kill-after=2m 145m bash /tmp/run-operator-upgrade-tests.sh "$(params.openshift-version-prefix)"
+              bash /tmp/run-operator-upgrade-tests.sh "$(params.openshift-version-prefix)"
               } 2>&1 | tee "${LOG_FILE}"
+              '
           # validate that the cluster resources are available in another tekton step
           - name: list-artifacts
             onError: continue
