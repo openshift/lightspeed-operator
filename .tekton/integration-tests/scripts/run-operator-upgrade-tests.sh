@@ -22,8 +22,10 @@ TEST_SOURCE_COMMIT="$(
 	git show "${COMMIT_SHA}:related_images.json" |
 		jq -r '.[] | select(.name=="lightspeed-operator") | .revision'
 )"
-git fetch --depth=1 --filter=blob:none origin "${TEST_SOURCE_COMMIT}"
-git checkout "${TEST_SOURCE_COMMIT}"
+timeout 10m git fetch --depth=1 --filter=blob:none origin "${TEST_SOURCE_COMMIT}"
+# The checkout lazily fetches the missing blobs from origin (partial clone),
+# so it needs the same bound as the fetch.
+timeout --kill-after=2m 10m git checkout "${TEST_SOURCE_COMMIT}"
 
 if [[ -n "${SNAPSHOT:-}" && -n "${KONFLUX_COMPONENT_NAME:-}" ]]; then
 	BUNDLE_IMAGE="$(jq -r --arg component_name "${KONFLUX_COMPONENT_NAME}" \
@@ -50,4 +52,6 @@ export LLM_TOKEN="$(cat "${OPENAI_PROVIDER_KEY_PATH}")"
 export LLM_PROVIDER="openai"
 export LLM_MODEL="gpt-6-luna"
 echo "starting tests for ${LLM_PROVIDER} ${LLM_MODEL}"
-make test-upgrade
+# Bound build + test: go test has its own 120m timeout, but the go build and
+# module download phase before the test binary runs is otherwise unbounded.
+timeout --kill-after=2m 135m make test-upgrade
