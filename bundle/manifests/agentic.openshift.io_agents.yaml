@@ -64,6 +64,15 @@ spec:
           spec:
             description: spec defines the desired state of Agent.
             properties:
+              contextWindow:
+                description: |-
+                  contextWindow is the model's total context window in tokens, from the
+                  model card. Set it when the sandbox SDK does not recognize the model name.
+                  The value must not exceed what the backing model supports.
+                  When omitted, the sandbox uses the SDK default for the model.
+                format: int32
+                minimum: 1
+                type: integer
               instructions:
                 description: |-
                   instructions provides optional per-step system and user instructions.
@@ -182,6 +191,17 @@ spec:
                 required:
                 - name
                 type: object
+              maxOutputTokens:
+                description: |-
+                  maxOutputTokens is the maximum number of tokens the model may generate
+                  in a single response. Set it when the model identifier is a custom alias
+                  that the sandbox SDK does not recognise and the SDK's default output
+                  limit truncates large structured output. The value must not exceed what
+                  the backing model supports.
+                  When omitted, the sandbox uses the SDK default for the model.
+                format: int32
+                minimum: 1
+                type: integer
               maxTurns:
                 description: |-
                   maxTurns is the maximum number of tool-use turns the agent may take
@@ -266,6 +286,10 @@ spec:
             - llmProvider
             - model
             type: object
+            x-kubernetes-validations:
+            - message: maxOutputTokens must be less than contextWindow
+              rule: '!has(self.contextWindow) || !has(self.maxOutputTokens) || self.maxOutputTokens
+                < self.contextWindow'
         required:
         - spec
         type: object
